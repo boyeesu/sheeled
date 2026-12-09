@@ -1,0 +1,35 @@
+{
+  "language": "ha",
+  "name": "Hausa",
+  "notes": "Seed lexicon. Hausa is spoken across northern Nigeria, Niger and beyond, and is frequently written in both Latin and Ajami scripts. This seed covers the Latin script only; Ajami terms can be added as variants. Placeholder entries mark categories needing operator-supplied terms.",
+  "terms": [
+    {
+      "term": "aika kudi",
+      "category": "fraud",
+      "severity": "medium",
+      "action": "flag",
+      "note": "Send money. Not fraud by itself."
+    },
+    {
+      "term": "aika min lambar sirri",
+      "category": "fraud",
+      "severity": "high",
+      "action": "block",
+      "note": "Send me the secret number (PIN). Never legitimate."
+    },
+    {
+      "term": "zan ninka kudin",
+      "category": "fraud",
+      "severity": "high",
+      "action": "flag",
+      "note": "I will double your money, an investment-fraud promise."
+    },
+    {
+      "term": "placeholder-hate-term",
+      "category": "hate_speech",
+      "severity": "high",
+      "action": "flag",
+      "note": "PLACEHOLDER. Replace with operator-supplied terms."
+    }
+  ]
+}

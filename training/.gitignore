@@ -1,0 +1,13 @@
+# Generated data — reproducible from a seed, so never committed.
+data/
+# Downloaded base models and trained checkpoints — large, and re-derivable.
+models/
+model/
+model_smoke/
+model_v2/
+model_v3/
+# Generated eval fixtures (eval_seed.jsonl is hand-authored and IS committed).
+eval_ner.jsonl
+eval_hard.jsonl
+__pycache__/
+*.pyc

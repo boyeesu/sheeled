@@ -1,0 +1,97 @@
+// A self-contained subset of Envoy's ext_proc protocol.
+//
+// It mirrors envoy/service/ext_proc/v3/external_processor.proto but includes
+// only the messages Sheeled uses, and inlines the few referenced types so the
+// file needs no imports. Field numbers and message shapes match upstream.
+//
+// Keeping a subset (rather than importing Envoy's full API tree) means the
+// build stays hermetic and the generated code is small.
+
+syntax = "proto3";
+
+package sheeled.ext_proc.v3;
+
+service ExternalProcessor {
+  rpc Process(stream ProcessingRequest) returns (stream ProcessingResponse) {}
+}
+
+// --- Shared types ---------------------------------------------------------
+
+message HeaderValue {
+  string key = 1;
+  string value = 2;
+}
+
+message HeaderMutation {
+  repeated HeaderValue set_headers = 1;
+  repeated string remove_headers = 2;
+}
+
+message HttpHeaders {
+  repeated HeaderValue headers = 1;
+}
+
+message HttpBody {
+  bytes body = 1;
+  bool end_of_stream = 2;
+}
+
+message HttpStatus {
+  int32 code = 1;
+}
+
+// --- Requests -------------------------------------------------------------
+
+message ProcessingRequest {
+  oneof request {
+    HttpHeaders request_headers = 1;
+    HttpHeaders response_headers = 2;
+    HttpBody request_body = 3;
+    HttpBody response_body = 4;
+  }
+  bool observability_mode = 10;
+}
+
+// --- Responses ------------------------------------------------------------
+
+message CommonResponse {
+  enum ResponseStatus {
+    CONTINUE = 0;
+    IMMEDIATE_RESPONSE = 1;
+  }
+  ResponseStatus status = 1;
+  HeaderMutation header_mutation = 2;
+  BodyMutation body_mutation = 3;
+}
+
+message BodyMutation {
+  oneof mutation {
+    bytes body = 1;
+    bool clear_body = 2;
+  }
+}
+
+message HeadersResponse {
+  CommonResponse response = 1;
+}
+
+message BodyResponse {
+  CommonResponse response = 1;
+}
+
+message ImmediateResponse {
+  HttpStatus status = 1;
+  HeaderMutation headers = 2;
+  bytes body = 3;
+  string details = 5;
+}
+
+message ProcessingResponse {
+  oneof response {
+    HeadersResponse request_headers = 1;
+    HeadersResponse response_headers = 2;
+    BodyResponse request_body = 3;
+    BodyResponse response_body = 4;
+    ImmediateResponse immediate_response = 5;
+  }
+}

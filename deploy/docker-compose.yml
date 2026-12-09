@@ -1,0 +1,29 @@
+# A minimal Sheeled deployment alongside a gateway's upstream.
+#
+# Sheeled runs as a sidecar: it never sends prompt content anywhere except the
+# upstream you configure, which is what makes it usable under African data
+# localisation rules.
+services:
+  sheeled:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    command:
+      - "--bind"
+      - "0.0.0.0:8081"
+      - "--origin"
+      - "NG"
+    ports:
+      - "8081:8081"
+
+  # Example upstream (a real deployment would point at your provider or your
+  # own model server). Uncomment and set --upstream on sheeled to enable the
+  # OpenAI-compatible proxy.
+  #
+  # upstream:
+  #   image: ghcr.io/berriai/litellm:main-latest
+  #   command: ["--config", "/app/config.yaml"]
+  #   volumes:
+  #     - ./litellm-config.example.yaml:/app/config.yaml:ro
+  #   ports:
+  #     - "4000:4000"

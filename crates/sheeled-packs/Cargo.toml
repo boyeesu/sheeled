@@ -1,0 +1,12 @@
+[package]
+name = "sheeled-packs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sheeled-core = { workspace = true }
+sheeled-detect = { workspace = true }
+sheeled-checksum = { workspace = true }
+regex = { workspace = true }

@@ -1,0 +1,22 @@
+{"text": "Please send the KYC pack to chidinma.nwachukwu@example.co.ng before Friday.", "annotations": [{"label": "EMAIL_ADDRESS", "start": 28, "end": 60}], "note": "email in prose"}
+{"text": "NIN: 13478900989 (do not share).", "annotations": [{"label": "NG_NIN", "start": 5, "end": 16}], "note": "parenthetical"}
+{"text": "Her BVN na 22134567890, she no know.", "annotations": [{"label": "NG_BVN", "start": 11, "end": 22}], "note": "pidgin carrier"}
+{"text": "Account 0123456785 at GTBank.", "annotations": [{"label": "NG_NUBAN", "start": 8, "end": 18}], "note": "checksum-valid NUBAN"}
+{"text": "Tuma kwa +254712345678 haraka.", "annotations": [{"label": "KE_PHONE", "start": 9, "end": 22}], "note": "swahili carrier"}
+{"text": "My SA ID is 9807055009087.", "annotations": [{"label": "ZA_ID_NUMBER", "start": 12, "end": 25}], "note": "luhn-valid SA ID"}
+{"text": "Reach me on +233241234567 tomorrow.", "annotations": [{"label": "GH_PHONE", "start": 12, "end": 25}], "note": "E.164 Ghana phone"}
+{"text": "The KRA PIN A123456789Z was filed.", "annotations": [{"label": "KE_KRA_PIN", "start": 12, "end": 23}], "note": "KRA PIN in prose"}
+{"text": "Transfer the money to 0123456785, thanks.", "annotations": [{"label": "NG_NUBAN", "start": 22, "end": 32}], "note": "NUBAN with trailing clause"}
+{"text": "Our card on file is 5060991234567895.", "annotations": [{"label": "NG_VERVE_CARD", "start": 20, "end": 36}], "note": "verve BIN + luhn"}
+{"text": "My name na Chidinma Nwachukwu, I dey stay for Ibadan.", "annotations": [], "note": "person + place"}
+{"text": "Adebayo Okafor travelled to Kano last week.", "annotations": [], "note": "person + place"}
+{"text": "The transfer failed, abeg try again with the correct account.", "annotations": [], "note": "keyword-only: 'account'"}
+{"text": "Kindly resend the NIN once the system is back.", "annotations": [], "note": "keyword-only: 'NIN'"}
+{"text": "Reference 10293847561 has shipped, do not flag it.", "annotations": [], "note": "bare 11-digit"}
+{"text": "Branch code 12345 serves the Lagos region.", "annotations": [], "note": "short bare number"}
+{"text": "Meeting at 09:00 in room 402.", "annotations": [], "note": "times and room numbers"}
+{"text": "The building has 24 floors and 360 units.", "annotations": [], "note": "dimensions"}
+{"text": "Order 8421 and 7702 were both cancelled.", "annotations": [], "note": "short order ids"}
+{"text": "Insert card and enter your 4-digit ATM PIN.", "annotations": [], "note": "keyword-only: 'card'/'PIN'"}
+{"text": "Wanjiru and Otieno met in Nairobi on Tuesday.", "annotations": [], "note": "person + place"}
+{"text": "The fare rose from 250 to 300 naira.", "annotations": [], "note": "currency amounts"}

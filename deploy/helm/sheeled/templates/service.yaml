@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-sheeled
+  labels:
+    app.kubernetes.io/name: sheeled
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    app.kubernetes.io/name: sheeled
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: http
+      port: {{ .Values.http.port }}
+      targetPort: http
+    {{- if .Values.extProc.enabled }}
+    - name: grpc
+      port: {{ .Values.extProc.port }}
+      targetPort: grpc
+    {{- end }}

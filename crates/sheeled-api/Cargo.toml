@@ -1,0 +1,15 @@
+[package]
+name = "sheeled-api"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sheeled-core = { workspace = true }
+sheeled-engine = { workspace = true }
+sheeled-redact = { workspace = true }
+sheeled-policy = { workspace = true }
+sheeled-packs = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

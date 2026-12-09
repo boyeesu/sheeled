@@ -1,0 +1,8 @@
+# Sheeled cargo configuration.
+#
+# The build environment reaches the internet through an HTTP proxy. Cargo does
+# not read the shell's http_proxy for all operations, so we set it here too.
+# Remove or override this on a normal network.
+[http]
+proxy = "http://trendgate.interswitchng.com:8080"
+check-revoke = false

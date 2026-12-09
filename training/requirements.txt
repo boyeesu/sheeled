@@ -1,0 +1,12 @@
+# Training stack for the Sheeled African-PII NER model.
+# Pinned loosely: these are the majors the pipeline was written against.
+torch>=2.5
+transformers>=4.45
+onnx>=1.16
+onnxscript>=0.2
+accelerate>=1.0
+onnxruntime>=1.18
+seqeval>=1.2
+numpy>=1.26
+# Only needed on networks that cannot reach huggingface.co directly:
+# modelscope

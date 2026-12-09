@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_VERSION: "1.83"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --all
+
+      # The generator doubles as a fuzzer for the rules engine. Run it at a
+      # scale a normal `cargo test` would not.
+      - name: Dataset regression corpus
+        run: cargo run --release -p sheeled-cli -- dataset verify --count 20000 --seed 1 --quiet
+
+      # The `onnx` feature is off by default (large native dependency), so it
+      # would rot silently. Build and test it explicitly.
+      - name: Test (onnx feature)
+        run: cargo test -p sheeled-ner --features onnx
+
+  integrations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build server
+        run: cargo build -p sheeled-server
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python test deps
+        run: pip install pytest httpx
+
+      - name: Start Sheeled
+        run: |
+          ./target/debug/sheeled-server --bind 127.0.0.1:8081 --origin NG &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8081/healthz && break
+            sleep 1
+          done
+
+      - name: Test Guardrails AI validators
+        run: python3 -m pytest integrations/guardrails-ai/tests -v
+
+  helm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Lint chart
+        run: helm lint deploy/helm/sheeled
+      - name: Template chart (defaults and overrides)
+        run: |
+          helm template t deploy/helm/sheeled >/dev/null
+          helm template t deploy/helm/sheeled \
+            --set extProc.enabled=true --set extProc.guardResponses=true \
+            --set origin=KE --set service.type=LoadBalancer >/dev/null
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -f deploy/Dockerfile -t sheeled:ci .

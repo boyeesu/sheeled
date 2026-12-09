@@ -1,0 +1,13 @@
+apiVersion: v2
+name: sheeled
+description: Sheeled — a guardrail for AI in Africa
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/sheeled/sheeled
+sources:
+  - https://github.com/sheeled/sheeled
+annotations:
+  # `license` is not a recognised Chart.yaml field; Helm's strict parser rejects
+  # it. The project is Apache-2.0 (see LICENSE at the repo root).
+  licenses: Apache-2.0

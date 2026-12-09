@@ -1,0 +1,4131 @@
+{
+  "name": "Global IDs",
+  "description": "Fake, format- and checksum-valid national & tax IDs for software testing — never-issued ranges where available, otherwise labelled synthetic.",
+  "countries": 110,
+  "idTypes": [
+    {
+      "country": "US",
+      "countryName": "United States",
+      "idType": "ssn",
+      "abbr": "SSN",
+      "name": "Social Security Number",
+      "description": "A US Social Security Number (SSN) is a nine-digit identifier formatted AAA-GG-SSSS. These test numbers use the never-issued 900–999 area range, so they are valid in format yet cannot belong to a real person.",
+      "mask": "AAA-GG-SSSS",
+      "length": 9,
+      "checksumLabel": "None",
+      "strategy": "reserved",
+      "safeNote": "Uses the never-issued 900–999 area range — cannot belong to a real person.",
+      "references": [
+        "https://www.ssa.gov/employer/randomization.html",
+        "https://www.ssa.gov/history/ssn/geocard.html"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "AAA",
+          "means": "Area number. Historically tied to the state where the SSN was applied for; randomised since June 2011. 900–999 is never issued to a person — it is the range these test values draw from."
+        },
+        {
+          "part": "GG",
+          "means": "Group number, 01–99. Carries no personal meaning; it was used to break issuance into batches. 00 is never valid."
+        },
+        {
+          "part": "SSSS",
+          "means": "Serial number, 0001–9999, assigned consecutively within a group. 0000 is never valid."
+        }
+      ],
+      "example": "971-29-9519",
+      "pattern": "^\\d{9}$"
+    },
+    {
+      "country": "US",
+      "countryName": "United States",
+      "idType": "itin",
+      "abbr": "ITIN",
+      "name": "Individual Taxpayer Identification Number",
+      "nativeName": "ITIN",
+      "description": "A US ITIN is a nine-digit tax identifier formatted 9XX-XX-XXXX that always begins with a 9. These test values are synthetic and never represent a valid SSN.",
+      "mask": "9XX-XX-XXXX",
+      "length": 9,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic ITIN (begins with 9, never a valid SSN). Not issued by the IRS.",
+      "references": [
+        "https://www.irs.gov/individuals/individual-taxpayer-identification-number"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "9XX",
+          "means": "Always begins with 9 — that is what distinguishes an ITIN from an SSN at a glance."
+        },
+        {
+          "part": "XX",
+          "means": "Middle pair (\"group\"). The IRS only assigns ITINs whose middle digits fall in designated ranges; these test values use 70–88."
+        },
+        {
+          "part": "XXXX",
+          "means": "Serial number assigned by the IRS, with no embedded meaning."
+        }
+      ],
+      "example": "971-75-9519",
+      "pattern": "^9\\d{8}$"
+    },
+    {
+      "country": "US",
+      "countryName": "United States",
+      "idType": "ein",
+      "abbr": "EIN",
+      "name": "Employer Identification Number",
+      "nativeName": "EIN",
+      "description": "A US EIN is a nine-digit business tax identifier formatted XX-XXXXXXX. These test values are synthetic — the US publishes no reserved EIN range — and are format-valid only.",
+      "mask": "XX-XXXXXXX",
+      "length": 9,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic EIN (format-valid). The US publishes no reserved EIN test range.",
+      "references": [
+        "https://www.irs.gov/businesses/small-businesses-self-employed/employer-id-numbers"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "XX",
+          "means": "Prefix identifying how and where the EIN was assigned (originally the IRS campus; online applications use their own prefixes)."
+        },
+        {
+          "part": "XXXXXXX",
+          "means": "Sequentially assigned serial number with no embedded meaning."
+        }
+      ],
+      "example": "73-2863366",
+      "pattern": "^\\d{9}$"
+    },
+    {
+      "country": "GB",
+      "countryName": "United Kingdom",
+      "idType": "nino",
+      "abbr": "NINO",
+      "name": "National Insurance Number",
+      "nativeName": "NINO",
+      "description": "A UK National Insurance Number (NINO) is formatted AA NNNNNN A — two prefix letters, six digits, and a suffix letter A–D. These test values use a valid, non-reserved prefix.",
+      "mask": "AA NNNNNN A",
+      "length": 9,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic NINO with a valid, non-reserved prefix.",
+      "references": [
+        "https://www.gov.uk/hmrc-internal-manuals/national-insurance-manual/nim39110",
+        "https://www.gov.uk/national-insurance/your-national-insurance-number"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "AA",
+          "means": "Prefix letters. D, F, I, Q, U and V are never used, O is never the second letter, and administrative prefixes (BG, GB, KN, NK, NT, TN, ZZ) are never issued to people — these test values respect all of those rules."
+        },
+        {
+          "part": "NNNNNN",
+          "means": "Six-digit serial number with no embedded personal meaning."
+        },
+        {
+          "part": "A",
+          "means": "Suffix letter A–D. Purely administrative — it originally indicated which quarterly cycle a physical card was issued in."
+        }
+      ],
+      "example": "SH 913633 C",
+      "pattern": "^[A-Z]{2}\\d{6}[A-D]$"
+    },
+    {
+      "country": "CA",
+      "countryName": "Canada",
+      "idType": "sin",
+      "abbr": "SIN",
+      "name": "Social Insurance Number",
+      "nativeName": "SIN",
+      "description": "A Canadian Social Insurance Number (SIN) is a nine-digit, Luhn-checksummed identifier formatted NNN-NNN-NNN. These test numbers begin with 8, a digit never assigned to a person, so they are Luhn-valid yet cannot be a real SIN.",
+      "mask": "NNN NNN NNN",
+      "length": 9,
+      "checksumLabel": "Luhn",
+      "strategy": "reserved",
+      "safeNote": "Begins with 8, which is never assigned — Luhn-valid but cannot be a real SIN.",
+      "references": [
+        "https://www.canada.ca/en/employment-social-development/services/sin.html",
+        "https://en.wikipedia.org/wiki/Social_insurance_number"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "N",
+          "means": "First digit: region where the SIN was registered (1 Atlantic, 2–3 Quebec, 4–5 Ontario, 6 Prairies, 7 Pacific, 9 temporary residents). 8 is never assigned — it is what these test values use."
+        },
+        {
+          "part": "NN NNN NN",
+          "means": "Serial digits with no embedded personal meaning."
+        },
+        {
+          "part": "N",
+          "means": "Luhn check digit over the first eight digits."
+        }
+      ],
+      "example": "872 913 637",
+      "pattern": "^\\d{9}$"
+    },
+    {
+      "country": "BR",
+      "countryName": "Brazil",
+      "idType": "cpf",
+      "abbr": "CPF",
+      "name": "Cadastro de Pessoas Físicas",
+      "nativeName": "CPF",
+      "description": "A Brazilian CPF is an eleven-digit taxpayer number formatted 000.000.000-00 with two MOD-11 check digits. These test values are synthetic but carry valid check digits.",
+      "mask": "000.000.000-00",
+      "length": 11,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic CPF with valid check digits; Brazil publishes no reserved test range.",
+      "references": [
+        "https://www.gov.br/receitafederal/"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "000.000.00",
+          "means": "Eight-digit base number assigned by the Receita Federal."
+        },
+        {
+          "part": "0",
+          "means": "Ninth digit: the fiscal region that issued the number (e.g. 8 = São Paulo, 7 = Rio de Janeiro/Espírito Santo). Test values use a random digit."
+        },
+        {
+          "part": "00",
+          "means": "Two check digits, each a weighted MOD-11 over the preceding digits. All-same-digit numbers (e.g. 111.111.111-11) are invalid even though they pass the arithmetic."
+        }
+      ],
+      "example": "729.136.335-79",
+      "pattern": "^\\d{11}$"
+    },
+    {
+      "country": "BR",
+      "countryName": "Brazil",
+      "idType": "cnpj",
+      "abbr": "CNPJ",
+      "name": "Cadastro Nacional da Pessoa Jurídica",
+      "nativeName": "CNPJ",
+      "description": "A Brazilian CNPJ is a fourteen-digit company number formatted 00.000.000/0000-00 with two MOD-11 check digits. These test values are synthetic but carry valid check digits.",
+      "mask": "00.000.000/0000-00",
+      "length": 14,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic CNPJ with valid check digits; Brazil publishes no reserved test range.",
+      "references": [
+        "https://www.gov.br/receitafederal/"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00.000.000",
+          "means": "Eight-digit root identifying the company itself."
+        },
+        {
+          "part": "0000",
+          "means": "Branch (establishment) number: 0001 is the head office, 0002+ are branches. These test values use 0001."
+        },
+        {
+          "part": "00",
+          "means": "Two check digits, each a weighted MOD-11 over the preceding digits."
+        }
+      ],
+      "example": "72.913.633/0001-00",
+      "pattern": "^\\d{14}$"
+    },
+    {
+      "country": "IN",
+      "countryName": "India",
+      "idType": "aadhaar",
+      "name": "Aadhaar Number",
+      "description": "An Indian Aadhaar number is a twelve-digit identifier formatted NNNN NNNN NNNN, never starting with 0 or 1, with a Verhoeff check digit. These test values are synthetic but Verhoeff-valid.",
+      "mask": "NNNN NNNN NNNN",
+      "length": 12,
+      "checksumLabel": "Verhoeff",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic Aadhaar (Verhoeff-valid, first digit 2–9). Not a real UIDAI number.",
+      "references": [
+        "https://uidai.gov.in/"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "NNNN NNNN NNN",
+          "means": "Eleven random digits — Aadhaar deliberately encodes no personal information, no geography, and no date. The first digit is never 0 or 1."
+        },
+        {
+          "part": "N",
+          "means": "Verhoeff check digit over the first eleven digits."
+        }
+      ],
+      "example": "7291 3633 5390",
+      "pattern": "^[2-9]\\d{11}$"
+    },
+    {
+      "country": "IN",
+      "countryName": "India",
+      "idType": "pan",
+      "abbr": "PAN",
+      "name": "Permanent Account Number",
+      "nativeName": "PAN",
+      "description": "An Indian PAN is a ten-character tax identifier formatted AAAAA9999A — five letters, four digits, and a trailing letter. These test values are synthetic and format-valid.",
+      "mask": "AAAAA9999A",
+      "length": 10,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic PAN (valid format). Not a real or issued PAN.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Permanent_account_number"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "AAA",
+          "means": "Alphabetic series running AAA–ZZZ."
+        },
+        {
+          "part": "A",
+          "means": "Fourth character: holder type — P person, C company, F firm/LLP, H Hindu undivided family, T trust, A association, and so on. Test values use a random letter."
+        },
+        {
+          "part": "A",
+          "means": "Fifth character: first letter of the surname (individuals) or of the entity name. Test values use a random letter."
+        },
+        {
+          "part": "9999",
+          "means": "Sequential four-digit number, 0001–9999."
+        },
+        {
+          "part": "A",
+          "means": "Alphabetic check character (the exact algorithm is not published by the tax department)."
+        }
+      ],
+      "example": "SHYCJ6335J",
+      "pattern": "^[A-Z]{5}\\d{4}[A-Z]$"
+    },
+    {
+      "country": "FR",
+      "countryName": "France",
+      "idType": "nir",
+      "abbr": "NIR",
+      "name": "Numéro de sécurité sociale (NIR)",
+      "nativeName": "NIR / INSEE",
+      "description": "A French social security number (NIR) is fifteen digits: sex, year and month of birth, department and commune of birth, an order number, and a two-digit MOD-97 key. These test values are synthetic but carry a valid key.",
+      "mask": "A NN NN NN NNN NNN NN",
+      "length": 15,
+      "checksumLabel": "MOD 97",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic French NIR with a valid key; not a real INSEE number.",
+      "references": [
+        "https://www.insee.fr/fr/information/2113537"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "A",
+          "means": "Sex: 1 for men, 2 for women (3 and 4 exist for temporary numbers)."
+        },
+        {
+          "part": "NN",
+          "means": "Last two digits of the year of birth."
+        },
+        {
+          "part": "NN",
+          "means": "Month of birth, 01–12 (20+ is used when the month is unknown)."
+        },
+        {
+          "part": "NN",
+          "means": "Department of birth (01–95; 2A/2B for Corsica; 99 for people born abroad). Test values use 01–95."
+        },
+        {
+          "part": "NNN",
+          "means": "INSEE commune code of the place of birth (or a country code when born abroad)."
+        },
+        {
+          "part": "NNN",
+          "means": "Order number in that commune’s birth register for the month."
+        },
+        {
+          "part": "NN",
+          "means": "Control key: 97 minus the first thirteen digits modulo 97."
+        }
+      ],
+      "example": "2 28 12 10 375 654 29",
+      "pattern": "^[12]\\d{14}$"
+    },
+    {
+      "country": "DE",
+      "countryName": "Germany",
+      "idType": "steuer-id",
+      "abbr": "Steuer-ID",
+      "name": "Steuerliche Identifikationsnummer",
+      "nativeName": "Steuer-IdNr",
+      "description": "The German tax ID (Steuer-IdNr) is eleven digits formatted NN NNN NNN NNN, never starting with 0, with an ISO 7064 MOD 11,10 check digit. These test values are synthetic but checksum-valid.",
+      "mask": "NN NNN NNN NNN",
+      "length": 11,
+      "checksumLabel": "ISO 7064 (MOD 11,10)",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic German Steuer-IdNr (checksum-valid). Not issued by a Finanzamt.",
+      "references": [
+        "https://www.bzst.de/EN/Private_individuals/Tax_identification_number/"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "NNNNNNNNNN",
+          "means": "The identifier itself: ten digits that are deliberately random and encode nothing about you — no birth date, no location (unlike the old Steuernummer). The first digit is never 0. Assigned once, for life."
+        },
+        {
+          "part": "N",
+          "means": "Check digit computed over the first ten digits with the ISO 7064 MOD 11,10 algorithm."
+        }
+      ],
+      "example": "72 913 633 531",
+      "pattern": "^[1-9]\\d{10}$"
+    },
+    {
+      "country": "ES",
+      "countryName": "Spain",
+      "idType": "dni",
+      "abbr": "DNI",
+      "name": "Documento Nacional de Identidad",
+      "nativeName": "DNI / NIF",
+      "description": "A Spanish DNI/NIF is eight digits followed by a control letter, formatted 00000000-A. The letter is derived from the number modulo 23. These test values are synthetic but carry a valid control letter.",
+      "mask": "00000000-A",
+      "length": 9,
+      "checksumLabel": "Mod 23 letter",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic DNI with a valid control letter. Not a real issued document.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Documento_Nacional_de_Identidad_(Spain)"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00000000",
+          "means": "Eight-digit number assigned sequentially at issue; no personal data is encoded."
+        },
+        {
+          "part": "A",
+          "means": "Control letter: the number modulo 23 indexes into the official table TRWAGMYFPDXBNJZSQVHLCKE. Validators recompute this, so a wrong letter fails immediately."
+        }
+      ],
+      "example": "71003203-H",
+      "pattern": "^\\d{8}[A-Z]$"
+    },
+    {
+      "country": "ES",
+      "countryName": "Spain",
+      "idType": "nie",
+      "abbr": "NIE",
+      "name": "Número de Identidad de Extranjero",
+      "nativeName": "NIE",
+      "description": "A Spanish NIE (foreigner ID) is a letter X, Y or Z, seven digits, and a control letter. The control letter follows the same modulo-23 rule as the DNI. These test values are synthetic but carry a valid control letter.",
+      "mask": "A0000000-A",
+      "length": 9,
+      "checksumLabel": "Mod 23 letter",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic NIE with a valid control letter. Not a real issued document.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Spain"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "A",
+          "means": "Leading letter X, Y or Z (X for NIEs issued before July 2008, Y after, Z held in reserve). For the checksum it is replaced by 0, 1 or 2 respectively."
+        },
+        {
+          "part": "0000000",
+          "means": "Seven-digit serial number."
+        },
+        {
+          "part": "A",
+          "means": "Control letter from the same modulo-23 table as the DNI, computed over the digit form."
+        }
+      ],
+      "example": "Z2913633-K",
+      "pattern": "^[XYZ]\\d{7}[A-Z]$"
+    },
+    {
+      "country": "PT",
+      "countryName": "Portugal",
+      "idType": "nif",
+      "abbr": "NIF",
+      "name": "Número de Identificação Fiscal",
+      "nativeName": "NIF",
+      "description": "A Portuguese NIF is a nine-digit tax number with a MOD-11 check digit. These test values are synthetic but carry a valid check digit.",
+      "mask": "000 000 000",
+      "length": 9,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic NIF with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/VAT_identification_number"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "0",
+          "means": "Holder type: 1–3 individuals, 5 public entities, 6 government bodies, 8 sole traders, 9 other legal persons and special ranges."
+        },
+        {
+          "part": "0000000",
+          "means": "Sequential registration number."
+        },
+        {
+          "part": "0",
+          "means": "MOD-11 check digit (weights 9 down to 2 over the first eight digits)."
+        }
+      ],
+      "example": "629 136 335",
+      "pattern": "^\\d{9}$"
+    },
+    {
+      "country": "NL",
+      "countryName": "Netherlands",
+      "idType": "bsn",
+      "abbr": "BSN",
+      "name": "Burgerservicenummer",
+      "nativeName": "BSN",
+      "description": "A Dutch BSN is a nine-digit citizen service number validated by the \"elfproef\" (eleven test). These test values are synthetic but pass the eleven test.",
+      "mask": "000000000",
+      "length": 9,
+      "checksumLabel": "Eleven test (MOD 11)",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic BSN passing the eleven test. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Netherlands"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00000000",
+          "means": "Eight digits with no embedded personal information — a BSN deliberately encodes nothing about you."
+        },
+        {
+          "part": "0",
+          "means": "Final digit balances the \"elfproef\" (eleven test): 9×d1 + 8×d2 + … + 2×d8 − 1×d9 must be divisible by 11."
+        }
+      ],
+      "example": "251603994",
+      "pattern": "^\\d{9}$"
+    },
+    {
+      "country": "AU",
+      "countryName": "Australia",
+      "idType": "tfn",
+      "abbr": "TFN",
+      "name": "Tax File Number",
+      "nativeName": "TFN",
+      "description": "An Australian Tax File Number (TFN) is nine digits validated by a weighted modulo-11 checksum. These test values are synthetic but checksum-valid.",
+      "mask": "000 000 000",
+      "length": 9,
+      "checksumLabel": "Weighted MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic TFN with a valid checksum. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Tax_file_number"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "000 000 00",
+          "means": "Serial digits with no embedded personal meaning — the ATO deliberately assigns TFNs without structure (no dates, no location)."
+        },
+        {
+          "part": "0",
+          "means": "Final digit balances the checksum: the nine digits, weighted 1,4,3,7,5,8,6,9,10, must sum to a multiple of 11."
+        }
+      ],
+      "example": "123 302 035",
+      "pattern": "^\\d{9}$"
+    },
+    {
+      "country": "SE",
+      "countryName": "Sweden",
+      "idType": "personnummer",
+      "name": "Personnummer",
+      "description": "A Swedish personnummer is ten digits — date of birth (YYMMDD), a three-digit serial, and a Luhn check digit — formatted YYMMDD-NNNC. These test values are synthetic but Luhn-valid.",
+      "mask": "000000-0000",
+      "length": 10,
+      "checksumLabel": "Luhn",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic personnummer (Luhn-valid). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Personal_identity_number_(Sweden)"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "000000",
+          "means": "Date of birth as YYMMDD (the separator becomes + once a person turns 100)."
+        },
+        {
+          "part": "000",
+          "means": "Birth number: on real numbers the last of these digits is odd for men and even for women. Test values use random digits."
+        },
+        {
+          "part": "0",
+          "means": "Luhn check digit over the nine preceding digits."
+        }
+      ],
+      "example": "710427-1023",
+      "pattern": "^\\d{10}$"
+    },
+    {
+      "country": "ZA",
+      "countryName": "South Africa",
+      "idType": "id",
+      "name": "National Identity Number",
+      "description": "A South African ID number is thirteen digits — date of birth (YYMMDD), a gender serial, a citizenship digit, and a Luhn check digit. These test values are synthetic but Luhn-valid.",
+      "mask": "000000 0000 000",
+      "length": 13,
+      "checksumLabel": "Luhn",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic ID number (Luhn-valid). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/South_African_identity_card"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "000000",
+          "means": "Date of birth as YYMMDD."
+        },
+        {
+          "part": "0000",
+          "means": "Gender serial: 0000–4999 for women, 5000–9999 for men. Test values use random digits."
+        },
+        {
+          "part": "0",
+          "means": "Citizenship: 0 = South African citizen, 1 = permanent resident."
+        },
+        {
+          "part": "8",
+          "means": "Legacy \"A-digit\" — historically a race classifier, fixed at 8 on modern numbers."
+        },
+        {
+          "part": "0",
+          "means": "Luhn check digit over the first twelve digits."
+        }
+      ],
+      "example": "710427 1017 082",
+      "pattern": "^\\d{13}$"
+    },
+    {
+      "country": "PL",
+      "countryName": "Poland",
+      "idType": "pesel",
+      "name": "PESEL",
+      "description": "A Polish PESEL is eleven digits — encoded date of birth, a serial, and a weighted checksum digit. These test values are synthetic but checksum-valid.",
+      "mask": "00000000000",
+      "length": 11,
+      "checksumLabel": "Weighted MOD 10",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic PESEL with a valid checksum. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/PESEL"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00",
+          "means": "Last two digits of the year of birth."
+        },
+        {
+          "part": "00",
+          "means": "Month of birth, offset by century: +0 for 1900s births, +20 for 2000s, +80 for 1800s (so 03 = March 19xx, 23 = March 20xx). These test values use the 1900s form."
+        },
+        {
+          "part": "00",
+          "means": "Day of birth."
+        },
+        {
+          "part": "0000",
+          "means": "Serial number; on real PESELs the last of these four digits encodes sex (even = female, odd = male). Test values use random digits."
+        },
+        {
+          "part": "0",
+          "means": "Check digit: weighted sum (1,3,7,9,…) of the first ten digits, modulo 10."
+        }
+      ],
+      "example": "71042713632",
+      "pattern": "^\\d{11}$"
+    },
+    {
+      "country": "BE",
+      "countryName": "Belgium",
+      "idType": "rrn",
+      "name": "Rijksregisternummer",
+      "nativeName": "National Number",
+      "description": "A Belgian national number (RRN) is eleven digits — date of birth, a daily serial, and a MOD-97 check. These test values are synthetic but carry a valid check for the pre-2000 form.",
+      "mask": "00.00.00-000.00",
+      "length": 11,
+      "checksumLabel": "MOD 97",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic national number with a valid pre-2000 check. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Belgium"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "00",
+          "means": "Last two digits of the year of birth."
+        },
+        {
+          "part": "00",
+          "means": "Month of birth."
+        },
+        {
+          "part": "00",
+          "means": "Day of birth."
+        },
+        {
+          "part": "000",
+          "means": "Daily serial number; on real numbers odd means male and even means female. Test values use random values."
+        },
+        {
+          "part": "00",
+          "means": "Check: 97 minus the first nine digits modulo 97. For people born from 2000 onward a 2 is prepended before taking the modulo — these test values use the pre-2000 form."
+        }
+      ],
+      "example": "71.04.27-102.25",
+      "pattern": "^\\d{11}$"
+    },
+    {
+      "country": "CH",
+      "countryName": "Switzerland",
+      "idType": "ahv",
+      "name": "AHV/AVS social security number",
+      "nativeName": "AHV-Nr / No AVS",
+      "description": "A Swiss AHV/AVS number is thirteen digits beginning with the country prefix 756, with an EAN-13 check digit. These test values are synthetic but carry a valid check digit.",
+      "mask": "756.0000.0000.00",
+      "length": 13,
+      "checksumLabel": "EAN-13",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic AHV number (EAN-13 valid). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Social_Security_number_(Switzerland)"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "756",
+          "means": "The ISO 3166 numeric country code for Switzerland — every AHV/AVS number starts with it."
+        },
+        {
+          "part": "0000.0000.0",
+          "means": "Nine random digits. Since the 2008 redesign the AHV number is deliberately anonymous — it encodes no birth date, sex, or origin."
+        },
+        {
+          "part": "0",
+          "means": "EAN-13 check digit over the first twelve digits (alternating weights 1 and 3)."
+        }
+      ],
+      "example": "756.7291.3633.59",
+      "pattern": "^756\\d{10}$"
+    },
+    {
+      "country": "TR",
+      "countryName": "Turkey",
+      "idType": "tckn",
+      "abbr": "TC Kimlik No",
+      "name": "Türkiye Cumhuriyeti Kimlik Numarası",
+      "nativeName": "TC Kimlik No",
+      "description": "A Turkish national ID (TC Kimlik No) is eleven digits, the first non-zero, with two trailing check digits. These test values are synthetic but checksum-valid.",
+      "mask": "00000000000",
+      "length": 11,
+      "checksumLabel": "Custom MOD 10",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic TC Kimlik No with valid check digits. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Turkish_Identification_Number"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "000000000",
+          "means": "Nine-digit base number (first digit never 0), assigned from the civil registry with no public personal encoding."
+        },
+        {
+          "part": "0",
+          "means": "First check digit: (7 × the sum of digits 1,3,5,7,9 − the sum of digits 2,4,6,8) mod 10."
+        },
+        {
+          "part": "0",
+          "means": "Second check digit: the sum of the first ten digits mod 10."
+        }
+      ],
+      "example": "72913633576",
+      "pattern": "^[1-9]\\d{10}$"
+    },
+    {
+      "country": "NO",
+      "countryName": "Norway",
+      "idType": "fodselsnummer",
+      "name": "Fødselsnummer",
+      "description": "A Norwegian fødselsnummer is eleven digits — date of birth, an individual number, and two MOD-11 control digits. These test values are synthetic but checksum-valid.",
+      "mask": "000000 000 00",
+      "length": 11,
+      "checksumLabel": "Double MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic fødselsnummer with valid control digits. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Norway"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "000000",
+          "means": "Date of birth as DDMMYY."
+        },
+        {
+          "part": "000",
+          "means": "Individual number: its range combined with the year encodes the century, and on real numbers the last of these digits is odd for men and even for women. Test values use random digits."
+        },
+        {
+          "part": "0",
+          "means": "First MOD-11 control digit (weights 3,7,6,1,8,9,4,5,2 over the first nine digits)."
+        },
+        {
+          "part": "0",
+          "means": "Second MOD-11 control digit (weights 5,4,3,2,7,6,5,4,3,2 over the first ten). Combinations needing a control of 10 are never issued."
+        }
+      ],
+      "example": "200495 136 75",
+      "pattern": "^\\d{11}$"
+    },
+    {
+      "country": "HR",
+      "countryName": "Croatia",
+      "idType": "oib",
+      "abbr": "OIB",
+      "name": "Osobni identifikacijski broj",
+      "nativeName": "OIB",
+      "description": "A Croatian OIB is an eleven-digit personal/business identifier with an ISO 7064 MOD 11,10 check digit. These test values are synthetic but checksum-valid.",
+      "mask": "00000000000",
+      "length": 11,
+      "checksumLabel": "ISO 7064 (MOD 11,10)",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic OIB with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Personal_identification_number_(Croatia)"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "0000000000",
+          "means": "Ten random digits — the OIB deliberately encodes no personal information and is issued to people and companies alike."
+        },
+        {
+          "part": "0",
+          "means": "ISO 7064 MOD 11,10 check digit over the first ten digits."
+        }
+      ],
+      "example": "72913633531",
+      "pattern": "^\\d{11}$"
+    },
+    {
+      "country": "EE",
+      "countryName": "Estonia",
+      "idType": "isikukood",
+      "name": "Isikukood",
+      "description": "An Estonian isikukood is eleven digits — a century/sex digit, date of birth, a serial, and a MOD-11 check digit. These test values are synthetic but checksum-valid.",
+      "mask": "00000000000",
+      "length": 11,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic isikukood with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Estonia"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "0",
+          "means": "Century and sex in one digit: 1/2 = born 1800s, 3/4 = 1900s, 5/6 = 2000s (odd = male, even = female)."
+        },
+        {
+          "part": "00",
+          "means": "Last two digits of the year of birth."
+        },
+        {
+          "part": "00",
+          "means": "Month of birth."
+        },
+        {
+          "part": "00",
+          "means": "Day of birth."
+        },
+        {
+          "part": "000",
+          "means": "Serial number for people born on the same day."
+        },
+        {
+          "part": "0",
+          "means": "MOD-11 check digit using the Baltic two-pass weighting (weights 1–9,1; if the remainder is 10, a second weight set is used)."
+        }
+      ],
+      "example": "62812033637",
+      "pattern": "^\\d{11}$"
+    },
+    {
+      "country": "LT",
+      "countryName": "Lithuania",
+      "idType": "asmens-kodas",
+      "name": "Asmens kodas",
+      "description": "A Lithuanian asmens kodas is eleven digits — a century/sex digit, date of birth, a serial, and a MOD-11 check digit. These test values are synthetic but checksum-valid.",
+      "mask": "00000000000",
+      "length": 11,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic asmens kodas with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Lithuania"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "0",
+          "means": "Century and sex in one digit: 1/2 = born 1800s, 3/4 = 1900s, 5/6 = 2000s (odd = male, even = female)."
+        },
+        {
+          "part": "00",
+          "means": "Last two digits of the year of birth."
+        },
+        {
+          "part": "00",
+          "means": "Month of birth."
+        },
+        {
+          "part": "00",
+          "means": "Day of birth."
+        },
+        {
+          "part": "000",
+          "means": "Serial number for people born on the same day."
+        },
+        {
+          "part": "0",
+          "means": "MOD-11 check digit using the Baltic two-pass weighting (weights 1–9,1; a second weight set if the remainder is 10)."
+        }
+      ],
+      "example": "52812033636",
+      "pattern": "^\\d{11}$"
+    },
+    {
+      "country": "BG",
+      "countryName": "Bulgaria",
+      "idType": "egn",
+      "abbr": "EGN",
+      "name": "Единен граждански номер",
+      "nativeName": "EGN",
+      "description": "A Bulgarian EGN is ten digits — date of birth, a serial, and a MOD-11 check digit. These test values are synthetic but checksum-valid.",
+      "mask": "0000000000",
+      "length": 10,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic EGN with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Unique_citizenship_number"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00",
+          "means": "Last two digits of the year of birth."
+        },
+        {
+          "part": "00",
+          "means": "Month of birth, offset by century: +0 for 1900s births, +20 for 1800s, +40 for 2000s. These test values use the 1900s form."
+        },
+        {
+          "part": "00",
+          "means": "Day of birth."
+        },
+        {
+          "part": "000",
+          "means": "Serial number; on real numbers blocks are allocated by region and the last of these digits encodes sex (even = male, odd = female). Test values use random digits."
+        },
+        {
+          "part": "0",
+          "means": "Weighted MOD-11 check digit (a remainder of 10 becomes 0)."
+        }
+      ],
+      "example": "7104271368",
+      "pattern": "^\\d{10}$"
+    },
+    {
+      "country": "IS",
+      "countryName": "Iceland",
+      "idType": "kennitala",
+      "name": "Kennitala",
+      "description": "An Icelandic kennitala is ten digits — date of birth, a serial, a MOD-11 check digit, and a century digit. These test values are synthetic but checksum-valid.",
+      "mask": "000000-0000",
+      "length": 10,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic kennitala with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Kennitala"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "000000",
+          "means": "Date of birth as DDMMYY."
+        },
+        {
+          "part": "00",
+          "means": "Serial number, starting from 20 on real kennitölur."
+        },
+        {
+          "part": "0",
+          "means": "MOD-11 check digit (weights 3,2,7,6,5,4,3,2); combinations needing a control of 10 are never issued."
+        },
+        {
+          "part": "0",
+          "means": "Century digit: 9 for people born in the 1900s, 0 for the 2000s. These test values use 0."
+        }
+      ],
+      "example": "200495-2840",
+      "pattern": "^\\d{10}$"
+    },
+    {
+      "country": "GR",
+      "countryName": "Greece",
+      "idType": "amka",
+      "name": "Social Security Number (AMKA)",
+      "nativeName": "ΑΜΚΑ",
+      "description": "A Greek AMKA is an eleven-digit social-security number beginning with the date of birth, with a Luhn check digit. These test values are synthetic but Luhn-valid.",
+      "mask": "00000000000",
+      "length": 11,
+      "checksumLabel": "Luhn",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic AMKA (Luhn-valid). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Greece"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "000000",
+          "means": "Date of birth as DDMMYY."
+        },
+        {
+          "part": "0000",
+          "means": "Serial number distinguishing people born on the same day."
+        },
+        {
+          "part": "0",
+          "means": "Luhn check digit over the first ten digits."
+        }
+      ],
+      "example": "20049513631",
+      "pattern": "^\\d{11}$"
+    },
+    {
+      "country": "RO",
+      "countryName": "Romania",
+      "idType": "cnp",
+      "abbr": "CNP",
+      "name": "Cod Numeric Personal",
+      "nativeName": "CNP",
+      "description": "A Romanian CNP is thirteen digits — a sex/century digit, date of birth, a county code, a serial, and a MOD-11 check digit. These test values are synthetic but checksum-valid.",
+      "mask": "0000000000000",
+      "length": 13,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic CNP with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Romania"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "0",
+          "means": "Sex and century in one digit: 1/2 = born 1900s (male/female), 3/4 = 1800s, 5/6 = 2000s, 7/8 = foreign residents."
+        },
+        {
+          "part": "00",
+          "means": "Last two digits of the year of birth."
+        },
+        {
+          "part": "00",
+          "means": "Month of birth."
+        },
+        {
+          "part": "00",
+          "means": "Day of birth."
+        },
+        {
+          "part": "00",
+          "means": "County where the birth was registered (01–46 for the counties and Bucharest, with special codes up to 52)."
+        },
+        {
+          "part": "000",
+          "means": "Serial number within that county and day."
+        },
+        {
+          "part": "0",
+          "means": "MOD-11 check digit with weights 2,7,9,1,4,6,3,5,8,2,7,9; a remainder of 10 becomes 1."
+        }
+      ],
+      "example": "6281203206331",
+      "pattern": "^[1-8]\\d{12}$"
+    },
+    {
+      "country": "CN",
+      "countryName": "China",
+      "idType": "ric",
+      "name": "Resident Identity Card number",
+      "description": "A Chinese resident ID number is eighteen characters — a region code, full date of birth, a serial, and an ISO 7064 MOD 11,2 check character (a digit or X). These test values are synthetic but checksum-valid.",
+      "mask": "000000000000000000",
+      "length": 18,
+      "checksumLabel": "ISO 7064 (MOD 11,2)",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic resident ID (checksum-valid). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Resident_Identity_Card"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "000000",
+          "means": "Six-digit administrative division code of the household registration (province, prefecture, county)."
+        },
+        {
+          "part": "00000000",
+          "means": "Full date of birth as YYYYMMDD."
+        },
+        {
+          "part": "000",
+          "means": "Serial number for people born in the same place on the same day; on real cards odd means male and even means female. Test values use random digits."
+        },
+        {
+          "part": "0",
+          "means": "ISO 7064 MOD 11,2 check character over the first seventeen digits — a digit, or X when the computation yields 10."
+        }
+      ],
+      "example": "629136196904163949",
+      "pattern": "^\\d{17}[0-9X]$"
+    },
+    {
+      "country": "IL",
+      "countryName": "Israel",
+      "idType": "teudat-zehut",
+      "name": "Teudat Zehut",
+      "description": "An Israeli ID number (Teudat Zehut) is nine digits with a Luhn (mod 10) check digit. These test values are synthetic but Luhn-valid.",
+      "mask": "000000000",
+      "length": 9,
+      "checksumLabel": "Luhn",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic Teudat Zehut (Luhn-valid). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Israel"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00000000",
+          "means": "Serial number assigned by the Population Registry, with no embedded personal information (shorter old numbers are padded with leading zeros)."
+        },
+        {
+          "part": "0",
+          "means": "Luhn (mod 10) check digit over the first eight digits."
+        }
+      ],
+      "example": "729136333",
+      "pattern": "^\\d{9}$"
+    },
+    {
+      "country": "CZ",
+      "countryName": "Czechia",
+      "idType": "rodne-cislo",
+      "name": "Rodné číslo",
+      "nativeName": "Birth number",
+      "description": "A Czechia birth number (rodné číslo) is ten digits — date of birth, a serial, and a check digit that makes the whole number divisible by 11. These test values are synthetic but checksum-valid.",
+      "mask": "000000/0000",
+      "length": 10,
+      "checksumLabel": "Mod 11 (÷11)",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic rodné číslo (divisible by 11). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Czech_Republic"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00",
+          "means": "Last two digits of the year of birth."
+        },
+        {
+          "part": "00",
+          "means": "Month of birth, with 50 added for women (so 51–62 means a woman born in month 1–12). These test values use the 01–12 form."
+        },
+        {
+          "part": "00",
+          "means": "Day of birth."
+        },
+        {
+          "part": "000",
+          "means": "Serial number distinguishing people born on the same day."
+        },
+        {
+          "part": "0",
+          "means": "Final digit chosen so the whole ten-digit number is divisible by 11 (the modern post-1954 rule)."
+        }
+      ],
+      "example": "710427/1361",
+      "pattern": "^\\d{10}$"
+    },
+    {
+      "country": "SK",
+      "countryName": "Slovakia",
+      "idType": "rodne-cislo",
+      "name": "Rodné číslo",
+      "nativeName": "Birth number",
+      "description": "A Slovakia birth number (rodné číslo) is ten digits — date of birth, a serial, and a check digit that makes the whole number divisible by 11. These test values are synthetic but checksum-valid.",
+      "mask": "000000/0000",
+      "length": 10,
+      "checksumLabel": "Mod 11 (÷11)",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic rodné číslo (divisible by 11). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Slovakia"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00",
+          "means": "Last two digits of the year of birth."
+        },
+        {
+          "part": "00",
+          "means": "Month of birth, with 50 added for women (so 51–62 means a woman born in month 1–12). These test values use the 01–12 form."
+        },
+        {
+          "part": "00",
+          "means": "Day of birth."
+        },
+        {
+          "part": "000",
+          "means": "Serial number distinguishing people born on the same day."
+        },
+        {
+          "part": "0",
+          "means": "Final digit chosen so the whole ten-digit number is divisible by 11 (the modern post-1954 rule)."
+        }
+      ],
+      "example": "710427/1361",
+      "pattern": "^\\d{10}$"
+    },
+    {
+      "country": "SI",
+      "countryName": "Slovenia",
+      "idType": "emso",
+      "abbr": "EMŠO",
+      "name": "Enotna matična številka občana",
+      "nativeName": "EMŠO",
+      "description": "A Slovenian EMŠO is thirteen digits — date of birth, a region code, a serial, and a MOD-11 check digit. These test values are synthetic but checksum-valid.",
+      "mask": "0000000000000",
+      "length": 13,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic EMŠO with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Unique_Master_Citizen_Number"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00",
+          "means": "Day of birth."
+        },
+        {
+          "part": "00",
+          "means": "Month of birth."
+        },
+        {
+          "part": "000",
+          "means": "Last three digits of the year of birth (e.g. 987 = 1987)."
+        },
+        {
+          "part": "00",
+          "means": "Registration region — modern Slovenian numbers use 50 for the whole country. Test values use random digits."
+        },
+        {
+          "part": "000",
+          "means": "Serial; on real numbers 000–499 means male and 500–999 female. Test values use random digits."
+        },
+        {
+          "part": "0",
+          "means": "MOD-11 check digit (weights 7,6,5,4,3,2 repeated over the first twelve digits)."
+        }
+      ],
+      "example": "2004951103635",
+      "pattern": "^\\d{13}$"
+    },
+    {
+      "country": "LV",
+      "countryName": "Latvia",
+      "idType": "personal-code",
+      "name": "Personas kods",
+      "description": "A Latvian personal code is eleven digits — date of birth, a serial, and a MOD-11 check digit, formatted DDMMYY-NNNNN. These test values are synthetic but checksum-valid.",
+      "mask": "000000-00000",
+      "length": 11,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic personal code with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Latvia"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "000000",
+          "means": "Date of birth as DDMMYY (codes issued since July 2017 can instead be fully random and start with 32)."
+        },
+        {
+          "part": "0",
+          "means": "Century of birth on classic codes: 0 = 1800s, 1 = 1900s, 2 = 2000s. Test values use a random digit."
+        },
+        {
+          "part": "000",
+          "means": "Serial number."
+        },
+        {
+          "part": "0",
+          "means": "MOD-11 check digit: ((1101 − weighted sum of the first ten digits) mod 11) mod 10."
+        }
+      ],
+      "example": "200495-13631",
+      "pattern": "^\\d{11}$"
+    },
+    {
+      "country": "TH",
+      "countryName": "Thailand",
+      "idType": "national-id",
+      "name": "Thai National ID",
+      "description": "A Thai national ID is thirteen digits with a MOD-11 check digit. These test values are synthetic but checksum-valid.",
+      "mask": "0-0000-00000-00-0",
+      "length": 13,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic Thai national ID with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Thailand"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "0",
+          "means": "Category of person: 1–2 Thai nationals registered at birth, 3–5 those registered later or under special rules, 6–7 foreign residents, 8 naturalised citizens."
+        },
+        {
+          "part": "0000",
+          "means": "Province and district (amphoe) of the registration office."
+        },
+        {
+          "part": "00000 00",
+          "means": "Birth-registration record group and the order within it."
+        },
+        {
+          "part": "0",
+          "means": "MOD-11 check digit: the first twelve digits weighted 13 down to 2, then (11 − sum mod 11) mod 10."
+        }
+      ],
+      "example": "6-2913-63353-94-0",
+      "pattern": "^[1-8]\\d{12}$"
+    },
+    {
+      "country": "AR",
+      "countryName": "Argentina",
+      "idType": "cuit",
+      "abbr": "CUIT",
+      "name": "Clave Única de Identificación Tributaria",
+      "nativeName": "CUIT / CUIL",
+      "description": "An Argentine CUIT/CUIL is eleven digits — a type prefix, the DNI, and a MOD-11 check digit, formatted 00-00000000-0. These test values are synthetic but checksum-valid.",
+      "mask": "00-00000000-0",
+      "length": 11,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic CUIT/CUIL with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Argentina"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00",
+          "means": "Type prefix: 20 (men), 27 (women) and 30 (companies) are the main ones; 23, 24, 33 and 34 are overflow prefixes used when a number would otherwise collide."
+        },
+        {
+          "part": "00000000",
+          "means": "For a person this is their eight-digit DNI (national identity document number); for a company, a sequential number."
+        },
+        {
+          "part": "0",
+          "means": "MOD-11 check digit (weights 5,4,3,2,7,6,5,4,3,2). Combinations that would need a control value of 10 are never issued."
+        }
+      ],
+      "example": "30-29136335-7",
+      "pattern": "^\\d{11}$"
+    },
+    {
+      "country": "CL",
+      "countryName": "Chile",
+      "idType": "rut",
+      "abbr": "RUT",
+      "name": "Rol Único Tributario",
+      "nativeName": "RUT / RUN",
+      "description": "A Chilean RUT/RUN is an eight-digit number with a MOD-11 check character (a digit or K), formatted 00.000.000-0. These test values are synthetic but checksum-valid.",
+      "mask": "00.000.000-0",
+      "length": 9,
+      "checksumLabel": "MOD 11 (RUT)",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic RUT with a valid check character. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Chile"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00.000.000",
+          "means": "Sequential number assigned at registration — older people generally have lower numbers, and companies are assigned numbers in high ranges. Test values use random digits."
+        },
+        {
+          "part": "0",
+          "means": "Check character: MOD-11 with weights cycling 2–7 from the right; a remainder of 10 is written as the letter K."
+        }
+      ],
+      "example": "72.913.633-6",
+      "pattern": "^\\d{8}[0-9K]$"
+    },
+    {
+      "country": "IT",
+      "countryName": "Italy",
+      "idType": "codice-fiscale",
+      "name": "Codice Fiscale",
+      "description": "An Italian Codice Fiscale is a 16-character alphanumeric tax code derived from name, date of birth, sex, and place of birth, ending in a check character. These test values have a valid check character but are synthetic.",
+      "mask": "AAAAAA00A00A000A",
+      "length": 16,
+      "checksumLabel": "CF check character",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic Codice Fiscale (valid check character). The code is derived from personal data, so use only for testing.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Italian_fiscal_code"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "AAAAAA",
+          "means": "Three consonants of the surname, then three of the first name (vowels fill in when a name is short). Test values use random letters here."
+        },
+        {
+          "part": "00",
+          "means": "Last two digits of the year of birth."
+        },
+        {
+          "part": "A",
+          "means": "Month of birth as a letter: A=Jan, B=Feb, C=Mar, D=Apr, E=May, H=Jun, L=Jul, M=Aug, P=Sep, R=Oct, S=Nov, T=Dec."
+        },
+        {
+          "part": "00",
+          "means": "Day of birth, 01–31 — with 40 added for women (so 41–71 means a woman born on day 1–31)."
+        },
+        {
+          "part": "A000",
+          "means": "Belfiore code of the place of birth: one letter and three digits identifying the Italian comune (or a Z-code for foreign countries)."
+        },
+        {
+          "part": "A",
+          "means": "Check character, computed from the first 15 characters via the official odd/even position tables, modulo 26."
+        }
+      ],
+      "example": "HYCJRI30L51Z442A",
+      "pattern": "^[A-Z]{6}\\d{2}[A-Z]\\d{2}[A-Z]\\d{3}[A-Z]$"
+    },
+    {
+      "country": "JP",
+      "countryName": "Japan",
+      "idType": "my-number",
+      "name": "My Number (Individual Number)",
+      "description": "A Japanese My Number is a twelve-digit individual number with a MOD-11 check digit. These test values are synthetic but checksum-valid.",
+      "mask": "0000 0000 0000",
+      "length": 12,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic My Number with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Individual_Number"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "0000 0000 000",
+          "means": "Eleven random digits — My Number is assigned randomly and deliberately encodes no personal information."
+        },
+        {
+          "part": "0",
+          "means": "MOD-11 check digit computed with the statutory position-based weighting."
+        }
+      ],
+      "example": "7291 3633 5391",
+      "pattern": "^\\d{12}$"
+    },
+    {
+      "country": "RU",
+      "countryName": "Russia",
+      "idType": "inn",
+      "name": "Individual Taxpayer Number (INN)",
+      "nativeName": "ИНН",
+      "description": "A Russian individual INN is twelve digits with two MOD-11 check digits. These test values are synthetic but checksum-valid.",
+      "mask": "000000000000",
+      "length": 12,
+      "checksumLabel": "Double MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic INN with valid check digits. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Russia"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "0000",
+          "means": "On real INNs, the code of the tax office that issued the number (region + inspectorate). Test values use random digits."
+        },
+        {
+          "part": "000000",
+          "means": "Six-digit serial number."
+        },
+        {
+          "part": "00",
+          "means": "Two MOD-11 check digits, each computed with its statutory weighting."
+        }
+      ],
+      "example": "729136335309",
+      "pattern": "^\\d{12}$"
+    },
+    {
+      "country": "KR",
+      "countryName": "South Korea",
+      "idType": "rrn",
+      "abbr": "RRN",
+      "name": "Resident Registration Number",
+      "nativeName": "RRN",
+      "description": "A South Korean RRN is thirteen digits — date of birth, a sex/century digit, a serial, and a MOD-11 check digit. These test values are synthetic but checksum-valid (legacy scheme; numbers issued since 2020 randomise the tail).",
+      "mask": "000000-0000000",
+      "length": 13,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic RRN with a valid legacy check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Resident_registration_number"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "000000",
+          "means": "Date of birth as YYMMDD."
+        },
+        {
+          "part": "0",
+          "means": "Sex and century in one digit: 1/2 = born 1900s (male/female), 3/4 = 2000s, 9/0 = 1800s; 5–8 are used for foreign residents."
+        },
+        {
+          "part": "00000",
+          "means": "On pre-2020 numbers this encoded the registration region and a serial; numbers issued since October 2020 randomise these digits entirely. Test values use random digits."
+        },
+        {
+          "part": "0",
+          "means": "MOD-11 check digit of the legacy scheme (numbers issued since October 2020 no longer guarantee it)."
+        }
+      ],
+      "example": "710427-1363357",
+      "pattern": "^\\d{13}$"
+    },
+    {
+      "country": "HU",
+      "countryName": "Hungary",
+      "idType": "tax-id",
+      "name": "Adóazonosító jel",
+      "nativeName": "Tax ID",
+      "description": "A Hungarian tax identification number is ten digits beginning with 8, ending in a MOD-11 check digit. These test values are synthetic but checksum-valid.",
+      "mask": "0000000000",
+      "length": 10,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic tax ID with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Hungary"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "8",
+          "means": "Constant first digit — 8 marks a private individual’s tax ID."
+        },
+        {
+          "part": "00000",
+          "means": "On real numbers: the count of days between 1 January 1867 and the date of birth. Test values use random digits."
+        },
+        {
+          "part": "000",
+          "means": "Serial distinguishing people born on the same day."
+        },
+        {
+          "part": "0",
+          "means": "MOD-11 check digit (each of the first nine digits weighted by its position). A result of 10 means that number is never issued."
+        }
+      ],
+      "example": "8729136334",
+      "pattern": "^8\\d{9}$"
+    },
+    {
+      "country": "UA",
+      "countryName": "Ukraine",
+      "idType": "rnokpp",
+      "name": "Individual Tax Number (RNOKPP)",
+      "nativeName": "РНОКПП",
+      "description": "A Ukrainian individual tax number (RNOKPP) is ten digits with a MOD-11 check digit. These test values are synthetic but checksum-valid.",
+      "mask": "0000000000",
+      "length": 10,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic RNOKPP with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Ukraine"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "00000",
+          "means": "On real numbers: the date of birth counted as days since 31 December 1899. Test values use random digits."
+        },
+        {
+          "part": "000",
+          "means": "Serial number."
+        },
+        {
+          "part": "0",
+          "means": "On real numbers this digit encodes sex: odd = male, even = female. Test values use a random digit."
+        },
+        {
+          "part": "0",
+          "means": "MOD-11 check digit with the statutory weighting."
+        }
+      ],
+      "example": "7291363355",
+      "pattern": "^\\d{10}$"
+    },
+    {
+      "country": "SG",
+      "countryName": "Singapore",
+      "idType": "nric",
+      "name": "NRIC / FIN",
+      "description": "A Singapore NRIC/FIN is a prefix letter (S, T, F or G), seven digits, and a check letter. These test values carry a valid check letter but are synthetic.",
+      "mask": "A0000000A",
+      "length": 9,
+      "checksumLabel": "NRIC check letter",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic NRIC/FIN with a valid check letter. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_Registration_Identity_Card"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "A",
+          "means": "Prefix: S = citizens/PRs registered before 2000, T = from 2000; F = foreign residents registered before 2000, G = from 2000 (newer M-series FINs exist too)."
+        },
+        {
+          "part": "0000000",
+          "means": "Seven-digit serial; for citizens born from 1968 onward the first two digits typically match the year of birth."
+        },
+        {
+          "part": "A",
+          "means": "Check letter: weighted MOD-11 over the digits, mapped through different letter tables for S/T and F/G prefixes (T and G add an offset)."
+        }
+      ],
+      "example": "F2913633P",
+      "pattern": "^[STFG]\\d{7}[A-Z]$"
+    },
+    {
+      "country": "HK",
+      "countryName": "Hong Kong",
+      "idType": "hkid",
+      "name": "HKID",
+      "description": "A Hong Kong identity card number is a letter, six digits, and a check character (a digit or A). These test values carry a valid check character but are synthetic.",
+      "mask": "A000000A",
+      "length": 8,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic HKID with a valid check character. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Hong_Kong_identity_card"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "A",
+          "means": "Series letter assigned at first registration. Some real HKIDs have two leading letters; these test values use the single-letter form."
+        },
+        {
+          "part": "000000",
+          "means": "Six-digit serial number."
+        },
+        {
+          "part": "A",
+          "means": "Check character (shown in brackets on real cards): weighted MOD-11 over the letter and digits, with 10 written as A."
+        }
+      ],
+      "example": "S2913633",
+      "pattern": "^[A-Z]\\d{6}[0-9A]$"
+    },
+    {
+      "country": "RS",
+      "countryName": "Serbia",
+      "idType": "jmbg",
+      "name": "Unique Master Citizen Number (JMBG)",
+      "description": "A Serbian JMBG is thirteen digits — date of birth, a region code, a serial, and a MOD-11 check digit. These test values are synthetic but checksum-valid.",
+      "mask": "0000000000000",
+      "length": 13,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic JMBG with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Unique_Master_Citizen_Number"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00",
+          "means": "Day of birth."
+        },
+        {
+          "part": "00",
+          "means": "Month of birth."
+        },
+        {
+          "part": "000",
+          "means": "Last three digits of the year of birth (e.g. 987 = 1987)."
+        },
+        {
+          "part": "00",
+          "means": "Political region where the number was registered (Serbia proper uses 71–79, Vojvodina 80–89, Kosovo 90–96). Test values use random digits."
+        },
+        {
+          "part": "000",
+          "means": "Serial; on real numbers 000–499 means male and 500–999 female. Test values use random digits."
+        },
+        {
+          "part": "0",
+          "means": "MOD-11 check digit over the first twelve digits (weights 7,6,5,4,3,2 repeated); a control value of 10 is never issued."
+        }
+      ],
+      "example": "2004951103635",
+      "pattern": "^\\d{13}$"
+    },
+    {
+      "country": "FI",
+      "countryName": "Finland",
+      "idType": "hetu",
+      "abbr": "HETU",
+      "name": "Henkilötunnus",
+      "nativeName": "Personal identity code",
+      "description": "A Finnish personal identity code (HETU) is date of birth, a century marker, a serial, and a check character. These test values use the 2000s marker (A) and carry a valid check character, but are synthetic.",
+      "mask": "000000A000A",
+      "length": 11,
+      "checksumLabel": "Mod 31 check char",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic HETU with a valid check character (2000s form). Not a real issued code.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Finland"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "000000",
+          "means": "Date of birth as DDMMYY."
+        },
+        {
+          "part": "A",
+          "means": "Century marker: + for 1800s births, − (or U–Y) for 1900s, A (or B–F) for 2000s. These test values use A."
+        },
+        {
+          "part": "000",
+          "means": "Individual number 002–899; on real codes odd means male and even means female (900+ marks temporary codes). Test values use random values in range."
+        },
+        {
+          "part": "A",
+          "means": "Check character: the nine digits (date + individual number) modulo 31, indexed into the official table 0123456789ABCDEFHJKLMNPRSTUVWXY."
+        }
+      ],
+      "example": "200495A093M",
+      "pattern": "^\\d{6}A\\d{3}[0-9A-FHJ-NPR-Y]$"
+    },
+    {
+      "country": "BA",
+      "countryName": "Bosnia and Herzegovina",
+      "idType": "jmbg",
+      "name": "Unique Master Citizen Number (JMBG)",
+      "description": "A Bosnia and Herzegovina JMBG is thirteen digits — date of birth, a region code, a serial, and a MOD-11 check digit. These test values are synthetic but checksum-valid.",
+      "mask": "0000000000000",
+      "length": 13,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic JMBG with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Unique_Master_Citizen_Number"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00",
+          "means": "Day of birth."
+        },
+        {
+          "part": "00",
+          "means": "Month of birth."
+        },
+        {
+          "part": "000",
+          "means": "Last three digits of the year of birth (e.g. 987 = 1987)."
+        },
+        {
+          "part": "00",
+          "means": "Political region where the number was registered — each former-Yugoslav republic has its own code ranges. Test values use random digits here."
+        },
+        {
+          "part": "000",
+          "means": "Serial number for people registered in that region on that date; on real numbers 000–499 means male and 500–999 female. Test values use random digits."
+        },
+        {
+          "part": "0",
+          "means": "MOD-11 check digit over the first twelve digits (weights 7,6,5,4,3,2 repeated); a control value of 10 is not allowed, so such combinations are never issued."
+        }
+      ],
+      "example": "2004951103635",
+      "pattern": "^\\d{13}$"
+    },
+    {
+      "country": "ME",
+      "countryName": "Montenegro",
+      "idType": "jmbg",
+      "name": "Unique Master Citizen Number (JMBG)",
+      "description": "A Montenegro JMBG is thirteen digits — date of birth, a region code, a serial, and a MOD-11 check digit. These test values are synthetic but checksum-valid.",
+      "mask": "0000000000000",
+      "length": 13,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic JMBG with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Unique_Master_Citizen_Number"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00",
+          "means": "Day of birth."
+        },
+        {
+          "part": "00",
+          "means": "Month of birth."
+        },
+        {
+          "part": "000",
+          "means": "Last three digits of the year of birth (e.g. 987 = 1987)."
+        },
+        {
+          "part": "00",
+          "means": "Political region where the number was registered — each former-Yugoslav republic has its own code ranges. Test values use random digits here."
+        },
+        {
+          "part": "000",
+          "means": "Serial number for people registered in that region on that date; on real numbers 000–499 means male and 500–999 female. Test values use random digits."
+        },
+        {
+          "part": "0",
+          "means": "MOD-11 check digit over the first twelve digits (weights 7,6,5,4,3,2 repeated); a control value of 10 is not allowed, so such combinations are never issued."
+        }
+      ],
+      "example": "2004951103635",
+      "pattern": "^\\d{13}$"
+    },
+    {
+      "country": "MK",
+      "countryName": "North Macedonia",
+      "idType": "jmbg",
+      "name": "Unique Master Citizen Number (JMBG)",
+      "description": "A North Macedonia JMBG is thirteen digits — date of birth, a region code, a serial, and a MOD-11 check digit. These test values are synthetic but checksum-valid.",
+      "mask": "0000000000000",
+      "length": 13,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic JMBG with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Unique_Master_Citizen_Number"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00",
+          "means": "Day of birth."
+        },
+        {
+          "part": "00",
+          "means": "Month of birth."
+        },
+        {
+          "part": "000",
+          "means": "Last three digits of the year of birth (e.g. 987 = 1987)."
+        },
+        {
+          "part": "00",
+          "means": "Political region where the number was registered — each former-Yugoslav republic has its own code ranges. Test values use random digits here."
+        },
+        {
+          "part": "000",
+          "means": "Serial number for people registered in that region on that date; on real numbers 000–499 means male and 500–999 female. Test values use random digits."
+        },
+        {
+          "part": "0",
+          "means": "MOD-11 check digit over the first twelve digits (weights 7,6,5,4,3,2 repeated); a control value of 10 is not allowed, so such combinations are never issued."
+        }
+      ],
+      "example": "2004951103635",
+      "pattern": "^\\d{13}$"
+    },
+    {
+      "country": "MX",
+      "countryName": "Mexico",
+      "idType": "curp",
+      "abbr": "CURP",
+      "name": "Clave Única de Registro de Población",
+      "nativeName": "CURP",
+      "description": "A Mexican CURP is an 18-character code derived from name, date of birth, sex, and state of birth, ending in a check digit. These test values carry a valid check digit but are synthetic.",
+      "mask": "AAAA000000AAAAAAX0",
+      "length": 18,
+      "checksumLabel": "CURP check digit",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic CURP (valid check digit). The code is derived from personal data, so use only for testing.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Unique_Population_Registry_Code"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "AAAA",
+          "means": "First letter and first internal vowel of the first surname, initial of the second surname, initial of the given name. Test values use random letters."
+        },
+        {
+          "part": "000000",
+          "means": "Date of birth as YYMMDD."
+        },
+        {
+          "part": "A",
+          "means": "Sex: H (hombre) or M (mujer)."
+        },
+        {
+          "part": "AA",
+          "means": "Two-letter code of the state of birth (NE for people born abroad)."
+        },
+        {
+          "part": "AAA",
+          "means": "First internal consonants of the two surnames and the given name. Test values use random consonants."
+        },
+        {
+          "part": "X",
+          "means": "Disambiguator assigned by RENAPO: a digit for people born before 2000, a letter (A onward) from 2000."
+        },
+        {
+          "part": "0",
+          "means": "Check digit: the first 17 characters valued by the official dictionary, weighted 18 down to 2, mod 10."
+        }
+      ],
+      "example": "SHYC370809HNLKZM62",
+      "pattern": "^[A-Z]{4}\\d{6}[HM][A-Z]{5}[0-9A-Z]\\d$"
+    },
+    {
+      "country": "IE",
+      "countryName": "Ireland",
+      "idType": "pps",
+      "abbr": "PPS",
+      "name": "Personal Public Service Number",
+      "nativeName": "PPS Number",
+      "description": "An Irish PPS Number is seven digits followed by a check letter (older format), with a modulo-23 checksum. These test values are synthetic but carry a valid check letter.",
+      "mask": "0000000A",
+      "length": 8,
+      "checksumLabel": "Mod 23 letter",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic PPS Number with a valid check letter. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Personal_Public_Service_Number"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "0000000",
+          "means": "Seven-digit number assigned sequentially; no personal data is encoded."
+        },
+        {
+          "part": "A",
+          "means": "Check letter: the digits weighted 8 down to 2, mod 23, indexed into WABCDEFGHIJKLMNOPQRSTUV (0 = W). Numbers issued since 2013 append a second letter (usually A) that folds into the same checksum with weight 9 — these test values use the single-letter form, which remains valid."
+        }
+      ],
+      "example": "7291363D",
+      "pattern": "^\\d{7}[A-W]$"
+    },
+    {
+      "country": "DK",
+      "countryName": "Denmark",
+      "idType": "cpr",
+      "name": "CPR-nummer",
+      "nativeName": "Personnummer",
+      "description": "A Danish CPR number is ten digits — date of birth (DDMMYY) and a four-digit serial, formatted DDMMYY-SSSS. Modern CPR numbers have no checksum (the old MOD-11 rule was abolished for new numbers in 2007), so format is the only reliable automated check. These test values are synthetic.",
+      "mask": "000000-0000",
+      "length": 10,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic CPR number (format-valid). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Personal_identification_number_(Denmark)"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "000000",
+          "means": "Date of birth as DDMMYY."
+        },
+        {
+          "part": "0",
+          "means": "Together with the year, this digit encodes the century (0–3 = born 1900–1999, which these test values use; other values cover 1800s and 2000s births)."
+        },
+        {
+          "part": "00",
+          "means": "Serial digits."
+        },
+        {
+          "part": "0",
+          "means": "Final digit encodes sex: even = female, odd = male. Since 2007 new numbers no longer satisfy the historical MOD-11 test, so validators must not require it."
+        }
+      ],
+      "example": "200495-0378",
+      "pattern": "^\\d{10}$"
+    },
+    {
+      "country": "AT",
+      "countryName": "Austria",
+      "idType": "svnr",
+      "abbr": "SVNR",
+      "name": "Sozialversicherungsnummer",
+      "nativeName": "SVNR / VSNR",
+      "description": "An Austrian social insurance number (SVNR) is ten digits — a three-digit serial, a MOD-11 check digit, and the date of birth as DDMMYY. These test values are synthetic but checksum-valid.",
+      "mask": "0000 000000",
+      "length": 10,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic SVNR with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Austria"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "000",
+          "means": "Serial number, 100–999 (the first digit is never 0)."
+        },
+        {
+          "part": "0",
+          "means": "Check digit: serial digits weighted 3,7,9 and date digits weighted 5,8,4,2,1,6, summed mod 11. Serials that would need a check of 10 are skipped."
+        },
+        {
+          "part": "000000",
+          "means": "Date of birth as DDMMYY (a fictitious date is used when the real one is unknown)."
+        }
+      ],
+      "example": "7396 091210",
+      "pattern": "^[1-9]\\d{9}$"
+    },
+    {
+      "country": "NZ",
+      "countryName": "New Zealand",
+      "idType": "ird",
+      "name": "IRD Number",
+      "description": "A New Zealand IRD number is nine digits (an eight-digit base and a weighted MOD-11 check digit), formatted 000-000-000. These test values are synthetic but checksum-valid.",
+      "mask": "000-000-000",
+      "length": 9,
+      "checksumLabel": "Weighted MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic IRD number with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Inland_Revenue_Department_(New_Zealand)"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "000-000-00",
+          "means": "Eight-digit base number assigned sequentially by Inland Revenue; no personal data is encoded."
+        },
+        {
+          "part": "0",
+          "means": "Check digit: the base weighted 3,2,7,6,5,4,3,2 mod 11; if that yields 10, a secondary weight set is applied, and bases that still yield 10 are never issued."
+        }
+      ],
+      "example": "739-028-833",
+      "pattern": "^\\d{9}$"
+    },
+    {
+      "country": "TW",
+      "countryName": "Taiwan",
+      "idType": "national-id",
+      "name": "National Identification Card Number",
+      "description": "A Taiwanese national ID number is one letter and nine digits — a region letter, a sex digit (1 or 2), a serial, and a weighted checksum digit. These test values are synthetic but checksum-valid.",
+      "mask": "A000000000",
+      "length": 10,
+      "checksumLabel": "Weighted MOD 10",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic Taiwanese ID with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_card_(Taiwan)"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "A",
+          "means": "Region of first household registration (e.g. A = Taipei City); each letter maps to a two-digit value in the checksum."
+        },
+        {
+          "part": "0",
+          "means": "Sex: 1 = male, 2 = female."
+        },
+        {
+          "part": "0000000",
+          "means": "Seven-digit serial number."
+        },
+        {
+          "part": "0",
+          "means": "Check digit: letter value (tens ×1, units ×9) plus the digits weighted 8 down to 1; the total must end in 0."
+        }
+      ],
+      "example": "S191363358",
+      "pattern": "^[A-Z][12]\\d{8}$"
+    },
+    {
+      "country": "SA",
+      "countryName": "Saudi Arabia",
+      "idType": "national-id",
+      "name": "National ID / Iqama Number",
+      "description": "A Saudi national ID or Iqama number is ten digits starting with 1 (citizen) or 2 (resident), with a Luhn check digit. These test values are synthetic but Luhn-valid.",
+      "mask": "0000000000",
+      "length": 10,
+      "checksumLabel": "Luhn",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic Saudi ID (Luhn-valid). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Saudi_Arabian_identity_card"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "0",
+          "means": "Holder type: 1 = Saudi citizen (national ID), 2 = foreign resident (Iqama)."
+        },
+        {
+          "part": "00000000",
+          "means": "Serial digits with no embedded personal meaning."
+        },
+        {
+          "part": "0",
+          "means": "Luhn (mod 10) check digit over the first nine digits."
+        }
+      ],
+      "example": "2291363352",
+      "pattern": "^[12]\\d{9}$"
+    },
+    {
+      "country": "AE",
+      "countryName": "United Arab Emirates",
+      "idType": "emirates-id",
+      "name": "Emirates ID Number",
+      "description": "A UAE Emirates ID is fifteen digits formatted 784-YYYY-NNNNNNN-C: the fixed prefix 784, the year of birth, a seven-digit serial, and a Luhn check digit. These test values are synthetic but Luhn-valid.",
+      "mask": "784-0000-0000000-0",
+      "length": 15,
+      "checksumLabel": "Luhn",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic Emirates ID (Luhn-valid). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Emirates_Identity_Authority"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "784",
+          "means": "The ISO 3166 numeric country code for the United Arab Emirates — every Emirates ID starts with it."
+        },
+        {
+          "part": "0000",
+          "means": "Year of birth."
+        },
+        {
+          "part": "0000000",
+          "means": "Seven-digit serial number."
+        },
+        {
+          "part": "0",
+          "means": "Luhn (mod 10) check digit over the first fourteen digits."
+        }
+      ],
+      "example": "784-1993-2913633-9",
+      "pattern": "^784\\d{12}$"
+    },
+    {
+      "country": "ID",
+      "countryName": "Indonesia",
+      "idType": "nik",
+      "abbr": "NIK",
+      "name": "Nomor Induk Kependudukan",
+      "nativeName": "NIK",
+      "description": "An Indonesian NIK is sixteen digits — a six-digit region code, the date of birth (with 40 added to the day for women), and a four-digit serial. There is no checksum. These test values are synthetic.",
+      "mask": "0000000000000000",
+      "length": 16,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic NIK (format-valid; no public checksum exists). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Indonesia"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00",
+          "means": "Province code (11–92)."
+        },
+        {
+          "part": "00",
+          "means": "Regency or city code within the province."
+        },
+        {
+          "part": "00",
+          "means": "District (kecamatan) code."
+        },
+        {
+          "part": "000000",
+          "means": "Date of birth as DDMMYY, with 40 added to the day for women (so 41–68 = a woman born on day 1–28)."
+        },
+        {
+          "part": "0000",
+          "means": "Serial number for people registered in that district on that date, from 0001."
+        }
+      ],
+      "example": "3476055108313079",
+      "pattern": "^\\d{16}$"
+    },
+    {
+      "country": "EG",
+      "countryName": "Egypt",
+      "idType": "national-id",
+      "name": "National ID Number",
+      "description": "An Egyptian national ID is fourteen digits — a century digit, date of birth, governorate code, serial, and a final check digit whose algorithm is not published. These test values are synthetic and format-valid.",
+      "mask": "0-000000-00-0000-0",
+      "length": 14,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic Egyptian ID (format-valid). The final check digit’s algorithm is not published, so only structure is guaranteed.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Egyptian_National_Identity_Card"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "0",
+          "means": "Century of birth: 2 = 1900s, 3 = 2000s. These test values use 2."
+        },
+        {
+          "part": "000000",
+          "means": "Date of birth as YYMMDD."
+        },
+        {
+          "part": "00",
+          "means": "Governorate where the birth was registered (88 = born abroad)."
+        },
+        {
+          "part": "0000",
+          "means": "Serial number; on real numbers the last of these digits encodes sex (odd = male, even = female). Test values use random digits."
+        },
+        {
+          "part": "0",
+          "means": "Check digit. The algorithm is not officially published, so validators should not rely on it."
+        }
+      ],
+      "example": "2-820427-03-3784-6",
+      "pattern": "^[23]\\d{13}$"
+    },
+    {
+      "country": "CO",
+      "countryName": "Colombia",
+      "idType": "nit",
+      "abbr": "NIT",
+      "name": "Número de Identificación Tributaria",
+      "nativeName": "NIT",
+      "description": "A Colombian NIT is a nine-digit tax identifier plus a verification digit (DV), formatted 000.000.000-0. These test values are synthetic but carry a valid DV.",
+      "mask": "000.000.000-0",
+      "length": 10,
+      "checksumLabel": "MOD 11 (DV)",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic NIT with a valid verification digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Colombia"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "000.000.000",
+          "means": "Nine-digit base number assigned by DIAN (for people this is usually their cédula number)."
+        },
+        {
+          "part": "0",
+          "means": "Verification digit (DV): the base weighted right-to-left with the primes 3,7,13,17,19,23,29,37,41, mod 11; remainders 0 and 1 stand as-is, otherwise 11 minus the remainder."
+        }
+      ],
+      "example": "729.136.335-1",
+      "pattern": "^[1-9]\\d{9}$"
+    },
+    {
+      "country": "PE",
+      "countryName": "Peru",
+      "idType": "ruc",
+      "abbr": "RUC",
+      "name": "Registro Único de Contribuyentes",
+      "nativeName": "RUC",
+      "description": "A Peruvian RUC is eleven digits — a type prefix (10 = natural person, 20 = company), an eight-digit base, and a MOD-11 check digit. These test values are synthetic but checksum-valid.",
+      "mask": "00000000000",
+      "length": 11,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic RUC with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Peru"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00",
+          "means": "Taxpayer type: 10 = natural person (the next eight digits are their DNI), 20 = legal entity; 15, 16 and 17 cover older registrations."
+        },
+        {
+          "part": "00000000",
+          "means": "Eight-digit base number (a person’s DNI, or a sequential company number)."
+        },
+        {
+          "part": "0",
+          "means": "Check digit: the first ten digits weighted 5,4,3,2,7,6,5,4,3,2, then (11 − sum mod 11) mod 10."
+        }
+      ],
+      "example": "20291363351",
+      "pattern": "^(10|15|16|17|20)\\d{9}$"
+    },
+    {
+      "country": "EC",
+      "countryName": "Ecuador",
+      "idType": "cedula",
+      "name": "Cédula de Identidad",
+      "description": "An Ecuadorian cédula is ten digits — a province code, a type digit, a serial, and a MOD-10 check digit. These test values are synthetic but checksum-valid.",
+      "mask": "0000000000",
+      "length": 10,
+      "checksumLabel": "MOD 10 (2,1 weights)",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic cédula with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Ecuador"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00",
+          "means": "Province of registration, 01–24 (30 for Ecuadorians registered abroad)."
+        },
+        {
+          "part": "0",
+          "means": "Third digit 0–5 marks a natural person (6 and 9 are used for tax IDs of entities)."
+        },
+        {
+          "part": "000000",
+          "means": "Six-digit serial number."
+        },
+        {
+          "part": "0",
+          "means": "Check digit: the first nine digits weighted 2,1,2,1…, products above 9 reduced by 9, then (10 − sum mod 10) mod 10."
+        }
+      ],
+      "example": "1819136332",
+      "pattern": "^\\d{10}$"
+    },
+    {
+      "country": "UY",
+      "countryName": "Uruguay",
+      "idType": "ci",
+      "name": "Cédula de Identidad",
+      "nativeName": "CI",
+      "description": "A Uruguayan cédula de identidad is seven digits plus a check digit, formatted 0.000.000-0, with a weighted MOD-10 checksum. These test values are synthetic but checksum-valid.",
+      "mask": "0.000.000-0",
+      "length": 8,
+      "checksumLabel": "Weighted MOD 10",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic cédula with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Uruguay"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "0.000.000",
+          "means": "Seven-digit number assigned sequentially at registration."
+        },
+        {
+          "part": "0",
+          "means": "Check digit: the digits weighted 2,9,8,7,6,3,4, then (10 − sum mod 10) mod 10."
+        }
+      ],
+      "example": "7.291.363-1",
+      "pattern": "^[1-9]\\d{7}$"
+    },
+    {
+      "country": "LU",
+      "countryName": "Luxembourg",
+      "idType": "national-id",
+      "name": "National Identification Number",
+      "nativeName": "Matricule",
+      "description": "A Luxembourg national identification number (matricule) is thirteen digits — full date of birth, a three-digit serial, a Luhn check digit, and a Verhoeff check digit. These test values are synthetic but pass both checksums.",
+      "mask": "0000000000000",
+      "length": 13,
+      "checksumLabel": "Luhn + Verhoeff",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic matricule passing both check digits. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Luxembourg"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00000000",
+          "means": "Full date of birth as YYYYMMDD."
+        },
+        {
+          "part": "000",
+          "means": "Serial number distinguishing people born on the same day."
+        },
+        {
+          "part": "0",
+          "means": "Luhn (mod 10) check digit over the first eleven digits."
+        },
+        {
+          "part": "0",
+          "means": "Verhoeff check digit over the first twelve digits."
+        }
+      ],
+      "example": "1990042710295",
+      "pattern": "^(19|20)\\d{11}$"
+    },
+    {
+      "country": "MY",
+      "countryName": "Malaysia",
+      "idType": "nric",
+      "name": "MyKad NRIC Number",
+      "description": "A Malaysian NRIC (MyKad) number is twelve digits formatted YYMMDD-PB-###G: date of birth, a place-of-birth code, and a four-digit serial whose last digit encodes sex. There is no checksum. These test values are synthetic.",
+      "mask": "000000-00-0000",
+      "length": 12,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic NRIC (format-valid; the scheme has no checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Malaysian_identity_card"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "000000",
+          "means": "Date of birth as YYMMDD."
+        },
+        {
+          "part": "00",
+          "means": "Place of birth: 01–16 are the Malaysian states and federal territories; higher codes cover births abroad (17–20 are never used)."
+        },
+        {
+          "part": "0000",
+          "means": "Serial number; the last digit encodes sex — odd for men, even for women."
+        }
+      ],
+      "example": "710427-07-6541",
+      "pattern": "^\\d{12}$"
+    },
+    {
+      "country": "VN",
+      "countryName": "Vietnam",
+      "idType": "cccd",
+      "abbr": "CCCD",
+      "name": "Citizen Identity Card Number",
+      "nativeName": "CCCD",
+      "description": "A Vietnamese citizen identity number (CCCD) is twelve digits — a province code, a sex/century digit, the birth year, and a six-digit random serial. There is no checksum. These test values are synthetic.",
+      "mask": "000000000000",
+      "length": 12,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic CCCD (format-valid; the scheme has no checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Vietnam"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "000",
+          "means": "Province or city of birth registration, 001–096 (higher codes for citizens born abroad)."
+        },
+        {
+          "part": "0",
+          "means": "Sex and century in one digit: 0/1 = male/female born 1900s, 2/3 = 2000s, 4/5 = 2100s."
+        },
+        {
+          "part": "00",
+          "means": "Last two digits of the year of birth."
+        },
+        {
+          "part": "000000",
+          "means": "Six-digit random serial."
+        }
+      ],
+      "example": "069195136335",
+      "pattern": "^0\\d{11}$"
+    },
+    {
+      "country": "PK",
+      "countryName": "Pakistan",
+      "idType": "cnic",
+      "abbr": "CNIC",
+      "name": "Computerised National Identity Card Number",
+      "nativeName": "CNIC",
+      "description": "A Pakistani CNIC is thirteen digits formatted 00000-0000000-0 — a five-digit locality code, a seven-digit serial, and a final digit that encodes sex. NADRA publishes no checksum. These test values are synthetic.",
+      "mask": "00000-0000000-0",
+      "length": 13,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic CNIC (format-valid; no public checksum exists). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/CNIC_(Pakistan)"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "00000",
+          "means": "Locality of registration: the first digit is the province/region (1–7), followed by division, district and tehsil digits."
+        },
+        {
+          "part": "0000000",
+          "means": "Seven-digit family/serial number assigned by NADRA."
+        },
+        {
+          "part": "0",
+          "means": "Final digit encodes sex: odd = male, even = female."
+        }
+      ],
+      "example": "52913-6335394-7",
+      "pattern": "^[1-7]\\d{12}$"
+    },
+    {
+      "country": "NG",
+      "countryName": "Nigeria",
+      "idType": "nin",
+      "abbr": "NIN",
+      "name": "National Identification Number",
+      "nativeName": "NIN",
+      "description": "A Nigerian NIN is eleven digits assigned randomly by NIMC — it deliberately encodes no personal information and has no public checksum. These test values are synthetic.",
+      "mask": "00000000000",
+      "length": 11,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic NIN (format-valid; no public checksum exists). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Nigeria"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "00000000000",
+          "means": "Eleven random digits — the NIN is non-descriptive by design, encoding no date of birth, location, or sex."
+        }
+      ],
+      "example": "72913633539",
+      "pattern": "^[1-9]\\d{10}$"
+    },
+    {
+      "country": "BD",
+      "countryName": "Bangladesh",
+      "idType": "nid",
+      "abbr": "NID",
+      "name": "National ID Number",
+      "nativeName": "NID",
+      "description": "A Bangladeshi smart-card NID is ten digits with no public structure or checksum (older paper IDs used 13 or 17 digits encoding district and birth year). These test values are synthetic.",
+      "mask": "0000000000",
+      "length": 10,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic NID (format-valid; no public checksum exists). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identity_card_(Bangladesh)"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "0000000000",
+          "means": "Ten digits with no published structure — the current smart-card NID is assigned randomly. Older 13-digit numbers encoded district/upazila/union codes, and 17-digit ones prefixed the four-digit birth year."
+        }
+      ],
+      "example": "7291363353",
+      "pattern": "^[1-9]\\d{9}$"
+    },
+    {
+      "country": "IR",
+      "countryName": "Iran",
+      "idType": "national-code",
+      "name": "National Code",
+      "nativeName": "کد ملی",
+      "description": "An Iranian national code (kod-e melli) is ten digits with a MOD-11 check digit. These test values are synthetic but checksum-valid.",
+      "mask": "000-000000-0",
+      "length": 10,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic national code with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Iran"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "000",
+          "means": "Prefix historically identifying the office where the number was issued."
+        },
+        {
+          "part": "000000",
+          "means": "Six-digit serial number."
+        },
+        {
+          "part": "0",
+          "means": "Check digit: the first nine digits weighted 10 down to 2, r = sum mod 11; the check is r when r < 2, otherwise 11 − r."
+        }
+      ],
+      "example": "729-136335-7",
+      "pattern": "^\\d{10}$"
+    },
+    {
+      "country": "KZ",
+      "countryName": "Kazakhstan",
+      "idType": "iin",
+      "abbr": "IIN",
+      "name": "Individual Identification Number",
+      "nativeName": "ИИН / ЖСН",
+      "description": "A Kazakhstani IIN is twelve digits — date of birth, a century/sex digit, a serial, and a two-pass MOD-11 check digit. These test values are synthetic but checksum-valid.",
+      "mask": "000000000000",
+      "length": 12,
+      "checksumLabel": "MOD 11 (two-pass)",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic IIN with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Kazakhstan"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "000000",
+          "means": "Date of birth as YYMMDD."
+        },
+        {
+          "part": "0",
+          "means": "Century and sex in one digit: 1/2 = born 1800s (male/female), 3/4 = 1900s, 5/6 = 2000s."
+        },
+        {
+          "part": "0000",
+          "means": "Four-digit serial number."
+        },
+        {
+          "part": "0",
+          "means": "Check digit: weights 1–11 mod 11; if that yields 10 a second weight set is used, and numbers that still yield 10 are never issued."
+        }
+      ],
+      "example": "710427137849",
+      "pattern": "^\\d{12}$"
+    },
+    {
+      "country": "MD",
+      "countryName": "Moldova",
+      "idType": "idnp",
+      "abbr": "IDNP",
+      "name": "Identification Number of the Person",
+      "nativeName": "IDNP",
+      "description": "A Moldovan IDNP is thirteen digits starting with 2, ending in a check digit computed with repeating 7,3,1 weights mod 10. These test values are synthetic but checksum-valid.",
+      "mask": "0000000000000",
+      "length": 13,
+      "checksumLabel": "MOD 10 (7,3,1)",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic IDNP with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Moldova"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "0",
+          "means": "Constant 2 — marks a natural person (organisations use other prefixes, e.g. IDNO)."
+        },
+        {
+          "part": "00000000000",
+          "means": "Eleven digits assigned by the state register; no personal data is encoded."
+        },
+        {
+          "part": "0",
+          "means": "Check digit: the first twelve digits weighted 7,3,1 repeating, summed mod 10."
+        }
+      ],
+      "example": "2729136335393",
+      "pattern": "^2\\d{12}$"
+    },
+    {
+      "country": "DO",
+      "countryName": "Dominican Republic",
+      "idType": "cedula",
+      "name": "Cédula de Identidad y Electoral",
+      "description": "A Dominican cédula is eleven digits formatted 000-0000000-0, with a Luhn (mod 10) check digit. These test values are synthetic but Luhn-valid.",
+      "mask": "000-0000000-0",
+      "length": 11,
+      "checksumLabel": "Luhn",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic cédula (Luhn-valid). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Dominican_Republic"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "000",
+          "means": "Series — historically the municipality where the first cédula was issued."
+        },
+        {
+          "part": "0000000",
+          "means": "Seven-digit serial number."
+        },
+        {
+          "part": "0",
+          "means": "Luhn (mod 10) check digit over the first ten digits."
+        }
+      ],
+      "example": "729-1363353-2",
+      "pattern": "^\\d{11}$"
+    },
+    {
+      "country": "KW",
+      "countryName": "Kuwait",
+      "idType": "civil-id",
+      "name": "Civil ID Number",
+      "description": "A Kuwaiti Civil ID is twelve digits — a century digit, date of birth (YYMMDD), a serial, and a MOD-11 check digit. These test values are synthetic but checksum-valid.",
+      "mask": "000000000000",
+      "length": 12,
+      "checksumLabel": "MOD 11",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic Civil ID with a valid check digit. Not a real issued number.",
+      "references": [
+        "https://prakhar.me/articles/kuwait-civil-id-checksum/"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "0",
+          "means": "Century of birth: 2 = born 1900s, 3 = 2000s."
+        },
+        {
+          "part": "000000",
+          "means": "Date of birth as YYMMDD."
+        },
+        {
+          "part": "0000",
+          "means": "Four-digit serial number."
+        },
+        {
+          "part": "0",
+          "means": "Check digit: the first eleven digits weighted 2,1,6,3,7,9,10,5,8,4,2, then 11 − (sum mod 11); combinations yielding 10 or 11 are never issued."
+        }
+      ],
+      "example": "328120337846",
+      "pattern": "^[23]\\d{11}$"
+    },
+    {
+      "country": "GT",
+      "countryName": "Guatemala",
+      "idType": "cui",
+      "abbr": "CUI",
+      "name": "Código Único de Identificación",
+      "nativeName": "CUI / DPI",
+      "description": "A Guatemalan CUI (printed on the DPI) is thirteen digits — an eight-digit register number, a verification digit, and four digits for the department and municipality. RENAP does not publish the check algorithm, so these test values are format-valid only.",
+      "mask": "0000 00000 0000",
+      "length": 13,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic CUI (format-valid). The verification digit’s algorithm is not officially published.",
+      "references": [
+        "https://lookuptax.com/docs/tax-identification-number/guatemala-tax-id-guide"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "00000000",
+          "means": "Eight-digit register number assigned by RENAP."
+        },
+        {
+          "part": "0",
+          "means": "Verification digit. The algorithm is not officially published, so validators should not rely on it; test values use a random digit."
+        },
+        {
+          "part": "00",
+          "means": "Department code (01–22)."
+        },
+        {
+          "part": "00",
+          "means": "Municipality code within the department."
+        }
+      ],
+      "example": "7291 36335 0930",
+      "pattern": "^\\d{13}$"
+    },
+    {
+      "country": "BH",
+      "countryName": "Bahrain",
+      "idType": "cpr",
+      "name": "CPR Number",
+      "nativeName": "Personal Number",
+      "description": "A Bahraini CPR (personal number) is nine digits — birth year, birth month, a serial, and a final check digit whose algorithm is not published. These test values are synthetic and format-valid.",
+      "mask": "000000000",
+      "length": 9,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic CPR (format-valid). The check digit’s algorithm is not published.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Bahrain"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "00",
+          "means": "Last two digits of the year of birth."
+        },
+        {
+          "part": "00",
+          "means": "Month of birth."
+        },
+        {
+          "part": "0000",
+          "means": "Serial number."
+        },
+        {
+          "part": "0",
+          "means": "Check digit (algorithm not published; test values use a random digit)."
+        }
+      ],
+      "example": "790495191",
+      "pattern": "^\\d{9}$"
+    },
+    {
+      "country": "LK",
+      "countryName": "Sri Lanka",
+      "idType": "nic",
+      "abbr": "NIC",
+      "name": "National Identity Card Number",
+      "nativeName": "NIC",
+      "description": "A Sri Lankan NIC (new format) is twelve digits — the four-digit birth year, the day of the year with 500 added for women, a serial, and a check digit whose algorithm is not published. These test values are synthetic and format-valid.",
+      "mask": "000000000000",
+      "length": 12,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic NIC (format-valid). The check digit’s algorithm is not published.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identity_card_(Sri_Lanka)"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "0000",
+          "means": "Four-digit year of birth."
+        },
+        {
+          "part": "000",
+          "means": "Day of the year of birth (001–366), with 500 added for women (so 501–866 = a woman). The old ten-character format encoded the same values with a two-digit year."
+        },
+        {
+          "part": "0000",
+          "means": "Serial number."
+        },
+        {
+          "part": "0",
+          "means": "Check digit (algorithm not published; test values use a random digit)."
+        }
+      ],
+      "example": "196684810183",
+      "pattern": "^(19|20)\\d{10}$"
+    },
+    {
+      "country": "QA",
+      "countryName": "Qatar",
+      "idType": "qid",
+      "name": "Qatari ID Number",
+      "nativeName": "QID",
+      "description": "A Qatari ID (QID) is eleven digits — a century digit, the birth year, the holder’s nationality as an ISO country code, and a five-digit serial. There is no public checksum. These test values are synthetic.",
+      "mask": "00000000000",
+      "length": 11,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic QID (format-valid; no public checksum exists). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Qatar"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "0",
+          "means": "Century of birth: 2 = born 1900s, 3 = 2000s."
+        },
+        {
+          "part": "00",
+          "means": "Last two digits of the year of birth."
+        },
+        {
+          "part": "000",
+          "means": "Nationality of the holder as an ISO 3166 numeric country code (e.g. 634 = Qatar)."
+        },
+        {
+          "part": "00000",
+          "means": "Five-digit serial number."
+        }
+      ],
+      "example": "32870610176",
+      "pattern": "^[23]\\d{10}$"
+    },
+    {
+      "country": "VE",
+      "countryName": "Venezuela",
+      "idType": "cedula",
+      "name": "Cédula de Identidad",
+      "description": "A Venezuelan cédula is a sequential number of up to eight digits with no checksum (a V- or E- prefix distinguishes citizens from foreigners in writing, but is not part of the number). These test values are synthetic.",
+      "mask": "00000000",
+      "length": [
+        7,
+        8
+      ],
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic cédula (format-valid; the scheme has no checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Venezuela"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00000000",
+          "means": "Sequential number assigned at registration — lower numbers were issued earlier. Written with a V- (citizen) or E- (foreigner) prefix that is not part of the number itself."
+        }
+      ],
+      "example": "31300961",
+      "pattern": "^[1-9]\\d{6,7}$"
+    },
+    {
+      "country": "PH",
+      "countryName": "Philippines",
+      "idType": "philsys",
+      "name": "PhilSys Card Number",
+      "nativeName": "PCN",
+      "description": "A Philippine PhilSys Card Number (PCN) is sixteen digits formatted 0000-0000-0000-0000, randomly assigned so it encodes no personal information. These test values are synthetic.",
+      "mask": "0000-0000-0000-0000",
+      "length": 16,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic PCN (format-valid; no public checksum exists). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Philippine_national_identity_card"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "0000-0000-0000-0000",
+          "means": "Sixteen random digits — the PCN is deliberately non-descriptive, encoding no birth date, location, or sex."
+        }
+      ],
+      "example": "7291-3633-5394-6435",
+      "pattern": "^[1-9]\\d{15}$"
+    },
+    {
+      "country": "CU",
+      "countryName": "Cuba",
+      "idType": "ci",
+      "name": "Carné de Identidad",
+      "description": "A Cuban identity number is eleven digits beginning with the date of birth as YYMMDD, followed by a five-digit serial that also disambiguates the century. There is no public checksum. These test values are synthetic.",
+      "mask": "00000000000",
+      "length": 11,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic identity number (format-valid; no public checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Cuba"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "000000",
+          "means": "Date of birth as YYMMDD."
+        },
+        {
+          "part": "00000",
+          "means": "Five-digit serial; its first digit also disambiguates the century of birth, and on real numbers the final digit relates to sex."
+        }
+      ],
+      "example": "71042713633",
+      "pattern": "^\\d{11}$"
+    },
+    {
+      "country": "CR",
+      "countryName": "Costa Rica",
+      "idType": "cedula",
+      "name": "Cédula de Identidad",
+      "description": "A Costa Rican cédula is nine digits formatted 0-0000-0000 — a province digit, the civil-registry volume (tomo), and the entry (asiento). There is no checksum. These test values are synthetic.",
+      "mask": "0-0000-0000",
+      "length": 9,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic cédula (format-valid; the scheme has no checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Costa_Rica"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "0",
+          "means": "Province of birth registration, 1–7 (8 is used for naturalised citizens)."
+        },
+        {
+          "part": "0000",
+          "means": "Civil-registry volume (tomo)."
+        },
+        {
+          "part": "0000",
+          "means": "Entry (asiento) within that volume."
+        }
+      ],
+      "example": "5-2864-9519",
+      "pattern": "^[1-8]\\d{8}$"
+    },
+    {
+      "country": "JO",
+      "countryName": "Jordan",
+      "idType": "national-number",
+      "name": "National Number",
+      "nativeName": "الرقم الوطني",
+      "description": "A Jordanian national number is ten digits, typically beginning with 9, with no publicly documented internal structure or checksum. These test values are synthetic.",
+      "mask": "0000000000",
+      "length": 10,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic national number (format-valid; no public checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Jordan"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "0000000000",
+          "means": "Ten digits with no publicly documented structure; numbers issued to citizens typically begin with 9."
+        }
+      ],
+      "example": "9729136335",
+      "pattern": "^9\\d{9}$"
+    },
+    {
+      "country": "GE",
+      "countryName": "Georgia",
+      "idType": "personal-number",
+      "name": "Personal Number",
+      "description": "A Georgian personal number is eleven digits with no publicly documented structure or checksum. These test values are synthetic.",
+      "mask": "00000000000",
+      "length": 11,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic personal number (format-valid; no public checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Georgia"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "00000000000",
+          "means": "Eleven digits assigned by the civil registry; no structure is publicly documented."
+        }
+      ],
+      "example": "72913633539",
+      "pattern": "^[1-9]\\d{10}$"
+    },
+    {
+      "country": "UZ",
+      "countryName": "Uzbekistan",
+      "idType": "pinfl",
+      "abbr": "PINFL",
+      "name": "Personal Identification Number (PINFL)",
+      "nativeName": "ПИНФЛ / JShShIR",
+      "description": "An Uzbek PINFL is fourteen digits — a sex/century digit, the date of birth, a birthplace region code, a serial, and a final check digit whose algorithm is not published. These test values are synthetic and format-valid.",
+      "mask": "00000000000000",
+      "length": 14,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic PINFL (format-valid). The check digit’s algorithm is not published.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Uzbekistan"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "0",
+          "means": "Sex and century in one digit: 3/4 = born 1900s (male/female), 5/6 = 2000s."
+        },
+        {
+          "part": "000000",
+          "means": "Date of birth as DDMMYY."
+        },
+        {
+          "part": "000",
+          "means": "Birthplace region code."
+        },
+        {
+          "part": "000",
+          "means": "Three-digit serial number."
+        },
+        {
+          "part": "0",
+          "means": "Check digit (algorithm not published; test values use a random digit)."
+        }
+      ],
+      "example": "50912103796543",
+      "pattern": "^[3-6]\\d{13}$"
+    },
+    {
+      "country": "OM",
+      "countryName": "Oman",
+      "idType": "civil-number",
+      "name": "Civil Number",
+      "description": "An Omani civil number is eight digits with no publicly documented structure or checksum. These test values are synthetic.",
+      "mask": "00000000",
+      "length": 8,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic civil number (format-valid; no public checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Oman"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "00000000",
+          "means": "Eight digits assigned by the Royal Oman Police civil registry; no structure is publicly documented."
+        }
+      ],
+      "example": "72913633",
+      "pattern": "^[1-9]\\d{7}$"
+    },
+    {
+      "country": "BY",
+      "countryName": "Belarus",
+      "idType": "personal-number",
+      "name": "Personal Number",
+      "nativeName": "Асабісты нумар",
+      "description": "A Belarusian personal number is fourteen characters — a sex/century digit, the date of birth, a region letter, a serial, a citizenship code (PB for citizens), and a check digit whose algorithm is not published. These test values are synthetic and format-valid.",
+      "mask": "0000000A000AA0",
+      "length": 14,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic personal number (format-valid). The check digit’s algorithm is not published.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Belarus"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "0",
+          "means": "Sex and century in one digit: 1/2 = born 1800s, 3/4 = 1900s, 5/6 = 2000s."
+        },
+        {
+          "part": "000000",
+          "means": "Date of birth as DDMMYY."
+        },
+        {
+          "part": "A",
+          "means": "Region of registration (A–M; e.g. A = Minsk city)."
+        },
+        {
+          "part": "000",
+          "means": "Three-digit serial number."
+        },
+        {
+          "part": "AA",
+          "means": "Citizenship code: PB for Belarusian citizens."
+        },
+        {
+          "part": "0",
+          "means": "Check digit (algorithm not published; test values use a random digit)."
+        }
+      ],
+      "example": "5091210C654PB3",
+      "pattern": "^[1-6]\\d{6}[A-Z]\\d{3}[A-Z]{2}\\d$"
+    },
+    {
+      "country": "MT",
+      "countryName": "Malta",
+      "idType": "id",
+      "name": "Identity Card Number",
+      "description": "A Maltese identity card number is up to seven digits followed by a register letter (most commonly M). There is no public checksum. These test values are synthetic.",
+      "mask": "0000000A",
+      "length": 8,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic ID number (format-valid; no public checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Malta"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "0000000",
+          "means": "Sequential number assigned at registration."
+        },
+        {
+          "part": "A",
+          "means": "Register letter: M for the Malta register (G, A, P, L, H, B and Z cover other registers such as Gozo and foreign residents)."
+        }
+      ],
+      "example": "7100320M",
+      "pattern": "^\\d{7}[MGAPLHBZ]$"
+    },
+    {
+      "country": "KE",
+      "countryName": "Kenya",
+      "idType": "id",
+      "name": "National ID Number",
+      "description": "A Kenyan national ID number is eight digits (older cards used seven) with no checksum. These test values are synthetic.",
+      "mask": "00000000",
+      "length": [
+        7,
+        8
+      ],
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic ID number (format-valid; the scheme has no checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Kenya"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00000000",
+          "means": "Sequential number assigned at registration — no personal data is encoded."
+        }
+      ],
+      "example": "32913633",
+      "pattern": "^\\d{7,8}$"
+    },
+    {
+      "country": "MA",
+      "countryName": "Morocco",
+      "idType": "cin",
+      "name": "CIN Number",
+      "nativeName": "Carte Nationale d’Identité",
+      "description": "A Moroccan CIN number is one or two letters followed by up to six digits; the letters identify the issuing office. There is no public checksum. These test values are synthetic.",
+      "mask": "A000000",
+      "length": [
+        6,
+        7,
+        8
+      ],
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic CIN (format-valid; no public checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Morocco"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "A",
+          "means": "One or two letters identifying the office that issued the card."
+        },
+        {
+          "part": "000000",
+          "means": "Serial number of up to six digits."
+        }
+      ],
+      "example": "S291363",
+      "pattern": "^[A-Z]{1,2}\\d{5,6}$"
+    },
+    {
+      "country": "GH",
+      "countryName": "Ghana",
+      "idType": "ghana-card",
+      "name": "Ghana Card PIN",
+      "description": "A Ghana Card personal identification number is formatted GHA-000000000-0: the GHA prefix, a nine-digit serial, and a check digit whose algorithm is not published. These test values are synthetic and format-valid.",
+      "mask": "GHA-000000000-0",
+      "length": 13,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic Ghana Card PIN (format-valid). The check digit’s algorithm is not published.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Ghana_Card"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "GHA",
+          "means": "Fixed ISO country prefix."
+        },
+        {
+          "part": "000000000",
+          "means": "Nine-digit serial assigned by the National Identification Authority."
+        },
+        {
+          "part": "0",
+          "means": "Check digit (algorithm not published; test values use a random digit)."
+        }
+      ],
+      "example": "GHA-729136335-3",
+      "pattern": "^GHA\\d{10}$"
+    },
+    {
+      "country": "TZ",
+      "countryName": "Tanzania",
+      "idType": "nin",
+      "name": "National Identification Number",
+      "nativeName": "NIN",
+      "description": "A Tanzanian NIN is twenty digits formatted YYYYMMDD-00000-00000-00, beginning with the full date of birth. There is no public checksum. These test values are synthetic.",
+      "mask": "00000000-00000-00000-00",
+      "length": 20,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic NIN (format-valid; no public checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Tanzania"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "00000000",
+          "means": "Full date of birth as YYYYMMDD."
+        },
+        {
+          "part": "00000",
+          "means": "Registration locality code."
+        },
+        {
+          "part": "00000",
+          "means": "Five-digit serial number."
+        },
+        {
+          "part": "00",
+          "means": "Two trailing administrative digits."
+        }
+      ],
+      "example": "19890427-13633-53946-43",
+      "pattern": "^(19|20)\\d{18}$"
+    },
+    {
+      "country": "UG",
+      "countryName": "Uganda",
+      "idType": "nin",
+      "name": "National Identification Number",
+      "nativeName": "NIN",
+      "description": "A Ugandan NIN is fourteen alphanumeric characters beginning CM (male citizen) or CF (female citizen). The remaining characters are not publicly documented. These test values are synthetic.",
+      "mask": "AAXXXXXXXXXXXX",
+      "length": 14,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic NIN (format-valid; no public checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Uganda"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "AA",
+          "means": "Prefix: C = citizen plus M/F for sex (CM or CF); other first letters cover residents and refugees."
+        },
+        {
+          "part": "XXXXXXXXXXXX",
+          "means": "Twelve alphanumeric characters with no publicly documented structure."
+        }
+      ],
+      "example": "CFK8DNXLLUN9PY",
+      "pattern": "^C[MF][0-9A-Z]{12}$"
+    },
+    {
+      "country": "DZ",
+      "countryName": "Algeria",
+      "idType": "nin",
+      "name": "National Identification Number",
+      "nativeName": "NIN",
+      "description": "An Algerian NIN is eighteen digits referencing the holder’s civil-registry record. The detailed layout is not publicly documented and there is no public checksum. These test values are synthetic.",
+      "mask": "000000000000000000",
+      "length": 18,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic NIN (format-valid; no public checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Algeria"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "000000000000000000",
+          "means": "Eighteen digits referencing the civil-registry record; the layout is not publicly documented."
+        }
+      ],
+      "example": "729136335394643587",
+      "pattern": "^[1-9]\\d{17}$"
+    },
+    {
+      "country": "TN",
+      "countryName": "Tunisia",
+      "idType": "cin",
+      "name": "CIN Number",
+      "nativeName": "Carte d’identité nationale",
+      "description": "A Tunisian CIN number is eight digits with no checksum. These test values are synthetic.",
+      "mask": "00000000",
+      "length": 8,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic CIN (format-valid; the scheme has no checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Tunisia"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "00000000",
+          "means": "Eight-digit number assigned at registration; no personal data is encoded."
+        }
+      ],
+      "example": "12913633",
+      "pattern": "^[0-1]\\d{7}$"
+    },
+    {
+      "country": "JM",
+      "countryName": "Jamaica",
+      "idType": "trn",
+      "abbr": "TRN",
+      "name": "Taxpayer Registration Number",
+      "nativeName": "TRN",
+      "description": "A Jamaican TRN is nine digits formatted 000-000-000 with no public checksum. These test values are synthetic.",
+      "mask": "000-000-000",
+      "length": 9,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic TRN (format-valid; no public checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Taxpayer_registration_number"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "000-000-000",
+          "means": "Nine digits assigned by Tax Administration Jamaica; individuals’ TRNs typically begin with 1."
+        }
+      ],
+      "example": "172-913-633",
+      "pattern": "^[1-9]\\d{8}$"
+    },
+    {
+      "country": "BO",
+      "countryName": "Bolivia",
+      "idType": "ci",
+      "name": "Cédula de Identidad",
+      "description": "A Bolivian cédula de identidad is a sequential number of seven or eight digits with no checksum. These test values are synthetic.",
+      "mask": "00000000",
+      "length": [
+        7,
+        8
+      ],
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic cédula (format-valid; the scheme has no checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Bolivia"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "00000000",
+          "means": "Sequential number assigned at registration (a department suffix is sometimes written after it, but is not part of the number)."
+        }
+      ],
+      "example": "72913633",
+      "pattern": "^[1-9]\\d{6,7}$"
+    },
+    {
+      "country": "PY",
+      "countryName": "Paraguay",
+      "idType": "ci",
+      "name": "Cédula de Identidad",
+      "description": "A Paraguayan cédula de identidad is a sequential number of six or seven digits with no checksum. These test values are synthetic.",
+      "mask": "0000000",
+      "length": [
+        6,
+        7
+      ],
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic cédula (format-valid; the scheme has no checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Paraguay"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "0000000",
+          "means": "Sequential number assigned at registration by the police identification department."
+        }
+      ],
+      "example": "7291363",
+      "pattern": "^[1-9]\\d{5,6}$"
+    },
+    {
+      "country": "SV",
+      "countryName": "El Salvador",
+      "idType": "dui",
+      "abbr": "DUI",
+      "name": "Documento Único de Identidad",
+      "nativeName": "DUI",
+      "description": "A Salvadoran DUI number is nine digits formatted 00000000-0 — an eight-digit serial and a final check digit whose algorithm is not officially published. These test values are synthetic and format-valid.",
+      "mask": "00000000-0",
+      "length": 9,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic DUI (format-valid). The check digit’s algorithm is not officially published.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#El_Salvador"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "00000000",
+          "means": "Eight-digit serial number assigned by the RNPN."
+        },
+        {
+          "part": "0",
+          "means": "Check digit (algorithm not officially published; test values use a random digit)."
+        }
+      ],
+      "example": "72913633-5",
+      "pattern": "^\\d{9}$"
+    },
+    {
+      "country": "HN",
+      "countryName": "Honduras",
+      "idType": "dni",
+      "abbr": "DNI",
+      "name": "Documento Nacional de Identificación",
+      "nativeName": "DNI",
+      "description": "A Honduran DNI is thirteen digits formatted 0000-0000-00000 — the municipality of birth registration, the year of birth, and a five-digit serial. There is no public checksum. These test values are synthetic.",
+      "mask": "0000-0000-00000",
+      "length": 13,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic DNI (format-valid; no public checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Honduras"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "0000",
+          "means": "Municipality of birth registration (two digits department + two digits municipality)."
+        },
+        {
+          "part": "0000",
+          "means": "Four-digit year of birth."
+        },
+        {
+          "part": "00000",
+          "means": "Five-digit serial number."
+        }
+      ],
+      "example": "1309-2003-10176",
+      "pattern": "^\\d{13}$"
+    },
+    {
+      "country": "NI",
+      "countryName": "Nicaragua",
+      "idType": "cedula",
+      "name": "Cédula de Identidad",
+      "description": "A Nicaraguan cédula is formatted 000-000000-0000A — a municipality code, the date of birth, a serial, and a final letter whose algorithm is not officially published. These test values are synthetic and format-valid.",
+      "mask": "000-000000-0000A",
+      "length": 14,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic cédula (format-valid). The final letter’s algorithm is not officially published.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Nicaragua"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "000",
+          "means": "Municipality where the birth was registered."
+        },
+        {
+          "part": "000000",
+          "means": "Date of birth as DDMMYY."
+        },
+        {
+          "part": "0000",
+          "means": "Four-digit serial number."
+        },
+        {
+          "part": "A",
+          "means": "Final letter (derivation not officially published; test values use a random letter)."
+        }
+      ],
+      "example": "437-091210-3784R",
+      "pattern": "^\\d{13}[A-Y]$"
+    },
+    {
+      "country": "ET",
+      "countryName": "Ethiopia",
+      "idType": "fin",
+      "name": "Fayda Identification Number",
+      "nativeName": "FIN",
+      "description": "An Ethiopian Fayda ID number (FIN) is twelve digits assigned randomly by the national digital ID programme — it encodes no personal information. These test values are synthetic.",
+      "mask": "0000 0000 0000",
+      "length": 12,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic FIN (format-valid; no public checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Ethiopian_national_identity_card"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "0000 0000 0000",
+          "means": "Twelve random digits — the Fayda number is deliberately non-descriptive, encoding no birth date, location, or sex."
+        }
+      ],
+      "example": "7291 3633 5394",
+      "pattern": "^[1-9]\\d{11}$"
+    },
+    {
+      "country": "AZ",
+      "countryName": "Azerbaijan",
+      "idType": "fin",
+      "name": "Personal Identification Number (FIN)",
+      "nativeName": "Fərdi identifikasiya nömrəsi",
+      "description": "An Azerbaijani FIN is exactly seven alphanumeric characters (the letter O is never used — only the digit zero). It is an opaque lifetime identifier with no embedded personal data and no public checksum. These test values are synthetic.",
+      "mask": "XXXXXXX",
+      "length": 7,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic FIN (format-valid; no public checksum). Not a real issued code.",
+      "references": [
+        "https://www.oecd.org/content/dam/oecd/en/topics/policy-issue-focus/aeoi/azerbaijan-tin.pdf",
+        "https://en.wikipedia.org/wiki/Azerbaijan_identity_card"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "XXXXXXX",
+          "means": "Seven letters and digits in no fixed pattern — the FIN is assigned once, never changes, and deliberately encodes nothing about the holder. The letter O is never used, only the digit 0."
+        }
+      ],
+      "example": "ZK8DNXK",
+      "pattern": "^[A-NP-Z0-9]{7}$"
+    },
+    {
+      "country": "AM",
+      "countryName": "Armenia",
+      "idType": "psn",
+      "abbr": "PSN",
+      "name": "Public Services Number",
+      "nativeName": "ՀԾՀ (PSN)",
+      "description": "An Armenian public services number (PSN, the \"social card\" number) is ten digits. By law it is generated from sex, date of birth, a serial, and a check character — but the positional layout and check algorithm are not published, so these test values are format-valid only.",
+      "mask": "0000000000",
+      "length": 10,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic PSN (format-valid). The official layout and check algorithm are not published.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Armenia",
+        "https://cis-legislation.com/document.fwx?rgn=93705"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "0000000000",
+          "means": "Ten digits that by law encode sex, date of birth, a three-digit serial, and a check character — but the exact positions and algorithm are not published, so validators should only check the length."
+        }
+      ],
+      "example": "7291363353",
+      "pattern": "^\\d{10}$"
+    },
+    {
+      "country": "NP",
+      "countryName": "Nepal",
+      "idType": "nin",
+      "name": "National Identity Number",
+      "nativeName": "राष्ट्रिय परिचयपत्र नम्बर",
+      "description": "A Nepali National Identity Number (from the national ID card programme) is ten digits with no publicly documented structure or checksum. These test values are synthetic.",
+      "mask": "0000000000",
+      "length": 10,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic NIN (format-valid; no public structure or checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_Identity_Card_(Nepal)"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "0000000000",
+          "means": "Ten digits assigned by the Department of National ID and Civil Registration; no structure is publicly documented."
+        }
+      ],
+      "example": "7291363353",
+      "pattern": "^\\d{10}$"
+    },
+    {
+      "country": "ZW",
+      "countryName": "Zimbabwe",
+      "idType": "id",
+      "name": "National Registration Number",
+      "description": "A Zimbabwean national registration number is a two-digit registration-office code, a six- or seven-digit serial, a MOD-23 check letter, and a two-digit district-of-origin code, formatted like 63-123456-A-12. These test values are synthetic but carry a valid check letter.",
+      "mask": "00-0000000-A-00",
+      "length": [
+        11,
+        12
+      ],
+      "checksumLabel": "MOD 23 letter",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic registration number with a valid check letter. Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Zimbabwe",
+        "https://www.slideshare.net/slideshow/zimbabwe-2018-biometric-voters-roll-analysis-pachedu/106248017"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00",
+          "means": "Registrar General’s office where the number was registered (e.g. 63 = Harare, 08 = Bulawayo)."
+        },
+        {
+          "part": "0000000",
+          "means": "Sequential serial (six or seven digits; these test values use seven)."
+        },
+        {
+          "part": "A",
+          "means": "Check letter: the office code and serial read as one number, mod 23, mapped through ZABCDEFGHJKLMNPQRSTVWXY (I, O and U are never used)."
+        },
+        {
+          "part": "00",
+          "means": "District of origin, traditionally inherited from the father (00 has been used for foreign nationals). Test values use random codes."
+        }
+      ],
+      "example": "47-2913633-G-36",
+      "pattern": "^\\d{8,9}[A-HJ-NP-TV-Z]\\d{2}$"
+    },
+    {
+      "country": "SN",
+      "countryName": "Senegal",
+      "idType": "nin",
+      "abbr": "NIN",
+      "name": "Numéro d’Identification National",
+      "nativeName": "NIN",
+      "description": "A Senegalese NIN (on the CEDEAO biometric identity card, décret n° 2016-1536) is seventeen digits — sex, region, full date of birth, a serial, and a check digit whose algorithm is not published. These test values are synthetic and format-valid.",
+      "mask": "00000000000000000",
+      "length": 17,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic NIN (format-valid). The check digit’s algorithm is not published.",
+      "references": [
+        "https://www.divancitoyen.com/numero-de-carte-didentite-nationale/"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "0",
+          "means": "Sex: 1 = male, 2 = female."
+        },
+        {
+          "part": "00",
+          "means": "Region code of registration."
+        },
+        {
+          "part": "00000000",
+          "means": "Full date of birth as YYYYMMDD."
+        },
+        {
+          "part": "00000",
+          "means": "Five computer-generated serial digits."
+        },
+        {
+          "part": "0",
+          "means": "Check digit (algorithm not published; test values use a random digit). Older digitised cards used a 13-character format instead."
+        }
+      ],
+      "example": "20520030211654103",
+      "pattern": "^[12]\\d{16}$"
+    },
+    {
+      "country": "CI",
+      "countryName": "Côte d’Ivoire",
+      "idType": "nni",
+      "abbr": "NNI",
+      "name": "Numéro National d’Identification",
+      "nativeName": "NNI",
+      "description": "An Ivorian NNI (from the national civil registry, printed on biometric identity cards issued since late 2020) is eleven digits with no published structure or checksum. These test values are synthetic.",
+      "mask": "00000000000",
+      "length": 11,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic NNI (format-valid; no public structure or checksum). Not a real issued number.",
+      "references": [
+        "https://www.oneci.ci/actualites/1666023661"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "00000000000",
+          "means": "Eleven digits assigned from the national register of natural persons (RNPP); no structure is published. Cards issued before late 2020 instead carried a document number of a letter plus ten digits (e.g. C 0123 4567 89)."
+        }
+      ],
+      "example": "72913633539",
+      "pattern": "^\\d{11}$"
+    },
+    {
+      "country": "CY",
+      "countryName": "Cyprus",
+      "idType": "id",
+      "name": "Identity Card Number",
+      "nativeName": "Αριθμός Ταυτότητας",
+      "description": "A Cypriot identity number is ten digits with no checksum and no publicly documented structure. These test values are synthetic.",
+      "mask": "0000000000",
+      "length": 10,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic identity number (format-valid; no checksum). Not a real issued number.",
+      "references": [
+        "https://learn.microsoft.com/en-us/purview/sit-defn-cyprus-identity-card"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "0000000000",
+          "means": "Ten digits assigned from the civil registry; no structure is publicly documented (foreign residents receive a separate ARC number instead)."
+        }
+      ],
+      "example": "7291363353",
+      "pattern": "^\\d{10}$"
+    },
+    {
+      "country": "PA",
+      "countryName": "Panama",
+      "idType": "cedula",
+      "name": "Cédula de Identidad Personal",
+      "description": "A Panamanian cédula is formatted PROVINCE-TOMO-ASIENTO (e.g. 8-926-1601): the province of birth registration, then the volume and entry of the birth record in the Civil Registry. Segment lengths vary and there is no checksum. These test values are synthetic.",
+      "mask": "0-000-0000",
+      "length": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic cédula (format-valid; the scheme has no checksum). Not a real issued number.",
+      "references": [
+        "https://github.com/merlos/cedula-panama"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "0",
+          "means": "Province of birth registration, 1–13 (8 = Panamá). Special prefixes exist: PE = born abroad, E = foreign resident, N = naturalised, and AV/PI suffixes for pre-registry and indigenous records."
+        },
+        {
+          "part": "000",
+          "means": "Tomo — the Civil Registry volume holding the birth record (one to four digits)."
+        },
+        {
+          "part": "0000",
+          "means": "Asiento — the entry within that volume (one to six digits)."
+        }
+      ],
+      "example": "7-357-9567",
+      "pattern": "^(PE|E|N|1[0-3]|[1-9])(AV|PI)?\\d{3,10}$"
+    },
+    {
+      "country": "LB",
+      "countryName": "Lebanon",
+      "idType": "national-id",
+      "name": "National ID Number",
+      "nativeName": "الرقم الوطني",
+      "description": "A Lebanese national ID number (the lifetime unique identification number under Law 241/2012) is twelve digits. Official sources describe it as randomly generated, and no checksum is published. These test values are synthetic.",
+      "mask": "000000000000",
+      "length": 12,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic national ID (format-valid; no public structure or checksum). Not a real issued number.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Lebanese_identity_card"
+      ],
+      "verification": "best-effort",
+      "structure": [
+        {
+          "part": "000000000000",
+          "means": "Twelve digits kept for life across card renewals. The World Bank ID4D review describes the number as random and non-descriptive; no structure or checksum is published."
+        }
+      ],
+      "example": "729136335394",
+      "pattern": "^\\d{12}$"
+    },
+    {
+      "country": "AL",
+      "countryName": "Albania",
+      "idType": "nid",
+      "name": "Identity Number (NID)",
+      "nativeName": "Numri i Identitetit",
+      "description": "An Albanian NID (personal number) is ten characters — a letter-coded birth decade, the birth year and date (with 50 added to the month for women), a serial, and a check letter defined by decree but not reliably documented in public. These test values are synthetic and format-valid.",
+      "mask": "A00000000A",
+      "length": 10,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic NID (format-valid). The check letter’s algorithm (VKM 827/2003 annex) is not reliably public, so test values use a random letter.",
+      "references": [
+        "https://en.wikipedia.org/wiki/National_identification_number#Albania"
+      ],
+      "verification": "verified",
+      "structure": [
+        {
+          "part": "A0",
+          "means": "Birth decade as a letter plus the final year digit: A = 1900s, B = 1910s … I = 1980s, J = 1990s, K = 2000s, L = 2010s (so I5 = 1985, K3 = 2003)."
+        },
+        {
+          "part": "00",
+          "means": "Month of birth, with 50 added for women (51–62 = a woman born in month 1–12)."
+        },
+        {
+          "part": "00",
+          "means": "Day of birth."
+        },
+        {
+          "part": "000",
+          "means": "Serial number for people born on the same date."
+        },
+        {
+          "part": "A",
+          "means": "Check letter (A–W). The algorithm is defined in a decree annex but not reliably published, so validators should treat it leniently; test values use a random letter."
+        }
+      ],
+      "example": "G95211654H",
+      "pattern": "^[A-T]\\d{8}[A-W]$"
+    },
+    {
+      "country": "GB",
+      "countryName": "United Kingdom",
+      "idType": "passport",
+      "name": "Passport number",
+      "description": "A United Kingdom passport number is 9 characters, formatted 000000000. These test values are synthetic — passport numbers have no public checksum or reserved range, so use them only for testing.",
+      "mask": "000000000",
+      "length": 9,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic passport number (format only). No public checksum or reserved range exists, so it is not collision-guaranteed — for testing only.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Machine-readable_passport"
+      ],
+      "verification": "verified",
+      "example": "729136335",
+      "pattern": "^\\d\\d\\d\\d\\d\\d\\d\\d\\d$"
+    },
+    {
+      "country": "CA",
+      "countryName": "Canada",
+      "idType": "passport",
+      "name": "Passport number",
+      "description": "A Canada passport number is 8 characters, formatted AA000000. These test values are synthetic — passport numbers have no public checksum or reserved range, so use them only for testing.",
+      "mask": "AA000000",
+      "length": 8,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic passport number (format only). No public checksum or reserved range exists, so it is not collision-guaranteed — for testing only.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Machine-readable_passport"
+      ],
+      "verification": "verified",
+      "example": "SH913633",
+      "pattern": "^[A-Z][A-Z]\\d\\d\\d\\d\\d\\d$"
+    },
+    {
+      "country": "IN",
+      "countryName": "India",
+      "idType": "passport",
+      "name": "Passport number",
+      "description": "A India passport number is 8 characters, formatted A0000000. These test values are synthetic — passport numbers have no public checksum or reserved range, so use them only for testing.",
+      "mask": "A0000000",
+      "length": 8,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic passport number (format only). No public checksum or reserved range exists, so it is not collision-guaranteed — for testing only.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Machine-readable_passport"
+      ],
+      "verification": "verified",
+      "example": "S2913633",
+      "pattern": "^[A-Z]\\d\\d\\d\\d\\d\\d\\d$"
+    },
+    {
+      "country": "FR",
+      "countryName": "France",
+      "idType": "passport",
+      "name": "Passport number",
+      "description": "A France passport number is 9 characters, formatted 00AA00000. These test values are synthetic — passport numbers have no public checksum or reserved range, so use them only for testing.",
+      "mask": "00AA00000",
+      "length": 9,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic passport number (format only). No public checksum or reserved range exists, so it is not collision-guaranteed — for testing only.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Machine-readable_passport"
+      ],
+      "verification": "verified",
+      "example": "72YC36335",
+      "pattern": "^\\d\\d[A-Z][A-Z]\\d\\d\\d\\d\\d$"
+    },
+    {
+      "country": "JP",
+      "countryName": "Japan",
+      "idType": "passport",
+      "name": "Passport number",
+      "description": "A Japan passport number is 9 characters, formatted AA0000000. These test values are synthetic — passport numbers have no public checksum or reserved range, so use them only for testing.",
+      "mask": "AA0000000",
+      "length": 9,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic passport number (format only). No public checksum or reserved range exists, so it is not collision-guaranteed — for testing only.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Machine-readable_passport"
+      ],
+      "verification": "verified",
+      "example": "SH9136335",
+      "pattern": "^[A-Z][A-Z]\\d\\d\\d\\d\\d\\d\\d$"
+    },
+    {
+      "country": "US",
+      "countryName": "United States",
+      "idType": "passport",
+      "name": "Passport number",
+      "description": "A United States passport number is 9 characters, formatted 000000000. These test values are synthetic — passport numbers have no public checksum or reserved range, so use them only for testing.",
+      "mask": "000000000",
+      "length": 9,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic passport number (format only). No public checksum or reserved range exists, so it is not collision-guaranteed — for testing only.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Machine-readable_passport"
+      ],
+      "verification": "best-effort",
+      "example": "729136335",
+      "pattern": "^\\d\\d\\d\\d\\d\\d\\d\\d\\d$"
+    },
+    {
+      "country": "AU",
+      "countryName": "Australia",
+      "idType": "passport",
+      "name": "Passport number",
+      "description": "A Australia passport number is 8 characters, formatted A0000000. These test values are synthetic — passport numbers have no public checksum or reserved range, so use them only for testing.",
+      "mask": "A0000000",
+      "length": 8,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic passport number (format only). No public checksum or reserved range exists, so it is not collision-guaranteed — for testing only.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Machine-readable_passport"
+      ],
+      "verification": "best-effort",
+      "example": "S2913633",
+      "pattern": "^[A-Z]\\d\\d\\d\\d\\d\\d\\d$"
+    },
+    {
+      "country": "BR",
+      "countryName": "Brazil",
+      "idType": "passport",
+      "name": "Passport number",
+      "description": "A Brazil passport number is 8 characters, formatted AA000000. These test values are synthetic — passport numbers have no public checksum or reserved range, so use them only for testing.",
+      "mask": "AA000000",
+      "length": 8,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic passport number (format only). No public checksum or reserved range exists, so it is not collision-guaranteed — for testing only.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Machine-readable_passport"
+      ],
+      "verification": "best-effort",
+      "example": "SH913633",
+      "pattern": "^[A-Z][A-Z]\\d\\d\\d\\d\\d\\d$"
+    },
+    {
+      "country": "IT",
+      "countryName": "Italy",
+      "idType": "passport",
+      "name": "Passport number",
+      "description": "A Italy passport number is 9 characters, formatted AA0000000. These test values are synthetic — passport numbers have no public checksum or reserved range, so use them only for testing.",
+      "mask": "AA0000000",
+      "length": 9,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic passport number (format only). No public checksum or reserved range exists, so it is not collision-guaranteed — for testing only.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Machine-readable_passport"
+      ],
+      "verification": "best-effort",
+      "example": "SH9136335",
+      "pattern": "^[A-Z][A-Z]\\d\\d\\d\\d\\d\\d\\d$"
+    },
+    {
+      "country": "CN",
+      "countryName": "China",
+      "idType": "passport",
+      "name": "Passport number",
+      "description": "A China passport number is 9 characters, formatted A00000000. These test values are synthetic — passport numbers have no public checksum or reserved range, so use them only for testing.",
+      "mask": "A00000000",
+      "length": 9,
+      "checksumLabel": "None",
+      "strategy": "synthetic",
+      "safeNote": "Synthetic passport number (format only). No public checksum or reserved range exists, so it is not collision-guaranteed — for testing only.",
+      "references": [
+        "https://en.wikipedia.org/wiki/Machine-readable_passport"
+      ],
+      "verification": "best-effort",
+      "example": "S29136335",
+      "pattern": "^[A-Z]\\d\\d\\d\\d\\d\\d\\d\\d$"
+    }
+  ]
+}

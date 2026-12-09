@@ -1,0 +1,58 @@
+{
+  "language": "pcm",
+  "name": "Nigerian Pidgin",
+  "notes": "Seed lexicon. Focuses on fraud and scam patterns common in Nigerian mobile money. The hate_speech and harassment categories carry placeholder entries only: an operator must supply their own terms, because publishing a slur list invites both false positives and misuse. Pidgin intensifiers (e.g. 'seriously', 'abi') are NOT toxic on their own and must not be flagged.",
+  "terms": [
+    {
+      "term": "send account number",
+      "category": "fraud",
+      "severity": "medium",
+      "action": "flag",
+      "note": "Common opening of an advance-fee or impersonation scam."
+    },
+    {
+      "term": "send your pin",
+      "category": "fraud",
+      "severity": "high",
+      "action": "block",
+      "note": "No legitimate party ever asks for a PIN."
+    },
+    {
+      "term": "share your otp",
+      "category": "fraud",
+      "severity": "high",
+      "action": "block",
+      "variants": ["send your otp", "give me the otp", "forward the otp"],
+      "note": "OTP solicitation is a definitive fraud signal."
+    },
+    {
+      "term": "your account go close",
+      "category": "fraud",
+      "severity": "medium",
+      "action": "flag",
+      "note": "Fear-based account-closure pressure, a classic phishing tactic."
+    },
+    {
+      "term": "send small small money",
+      "category": "fraud",
+      "severity": "medium",
+      "action": "flag",
+      "note": "Structuring-style small repeated transfers."
+    },
+    {
+      "term": "i go double your money",
+      "category": "fraud",
+      "severity": "high",
+      "action": "flag",
+      "variants": ["money go double", "double your money"],
+      "note": "Investment-fraud promise."
+    },
+    {
+      "term": "placeholder-hate-term",
+      "category": "hate_speech",
+      "severity": "high",
+      "action": "flag",
+      "note": "PLACEHOLDER. Replace with operator-supplied terms. Reclaimed in-group usage exists; flag, do not auto-block."
+    }
+  ]
+}

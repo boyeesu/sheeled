@@ -1,0 +1,14 @@
+# Example LiteLLM config wiring Sheeled in as a guardrail.
+model_list:
+  - model_name: gpt-4o-mini
+    litellm_params:
+      model: openai/gpt-4o-mini
+      api_key: os.environ/OPENAI_API_KEY
+
+guardrails:
+  - guardrail_name: "sheeled-africa"
+    litellm_params:
+      guardrail: generic_guardrail_api
+      mode: "pre_call"
+      api_base: "http://sheeled:8081"
+      unreachable_fallback: fail_closed

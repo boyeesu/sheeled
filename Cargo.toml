@@ -1,0 +1,59 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/sheeled-core",
+    "crates/sheeled-checksum",
+    "crates/sheeled-detect",
+    "crates/sheeled-anchor",
+    "crates/sheeled-engine",
+    "crates/sheeled-redact",
+    "crates/sheeled-policy",
+    "crates/sheeled-audit",
+    "crates/sheeled-ner",
+    "crates/sheeled-packs",
+    "crates/sheeled-api",
+    "crates/sheeled-dataset",
+    "crates/sheeled-extproc",
+    "crates/sheeled-server",
+    "crates/sheeled-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/sheeled/sheeled"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex = "1"
+thiserror = "1"
+clap = { version = "4", features = ["derive"] }
+axum = "0.7"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "net"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+tonic = { version = "0.12", default-features = false, features = ["codegen", "prost", "transport"] }
+prost = "0.13"
+tokio-stream = "0.1"
+
+sheeled-core = { path = "crates/sheeled-core" }
+sheeled-checksum = { path = "crates/sheeled-checksum" }
+sheeled-detect = { path = "crates/sheeled-detect" }
+sheeled-anchor = { path = "crates/sheeled-anchor" }
+sheeled-engine = { path = "crates/sheeled-engine" }
+sheeled-redact = { path = "crates/sheeled-redact" }
+sheeled-policy = { path = "crates/sheeled-policy" }
+sheeled-audit = { path = "crates/sheeled-audit" }
+sheeled-ner = { path = "crates/sheeled-ner" }
+sheeled-packs = { path = "crates/sheeled-packs" }
+sheeled-api = { path = "crates/sheeled-api" }
+sheeled-dataset = { path = "crates/sheeled-dataset" }
+sheeled-extproc = { path = "crates/sheeled-extproc" }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = "symbols"

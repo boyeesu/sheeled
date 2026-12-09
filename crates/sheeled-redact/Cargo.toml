@@ -1,0 +1,10 @@
+[package]
+name = "sheeled-redact"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sheeled-core = { workspace = true }
+thiserror = { workspace = true }

@@ -1,0 +1,44 @@
+# Default values for the Sheeled chart.
+
+image:
+  repository: ghcr.io/sheeled/sheeled
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+# Origin jurisdiction for policy evaluation (ISO 3166-1 alpha-2).
+origin: NG
+
+# Default destination jurisdiction. Leave empty to require a per-request
+# `x-sheeled-destination` header.
+destination: ""
+
+# Enforcement: block, redact, or observe.
+enforcement: block
+
+# Redaction mode: mask, partial, remove, report, tokenize.
+mode: mask
+
+http:
+  port: 8081
+
+# The Envoy ext_proc gRPC service, off by default.
+extProc:
+  enabled: false
+  port: 8083
+  # Also scan and redact response bodies (PII is stripped, not blocked).
+  guardResponses: false
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 64Mi
+  limits:
+    cpu: "1"
+    memory: 256Mi
+
+service:
+  type: ClusterIP
+
+# Sheeled never phones home. This is asserted in the chart and documented.
+telemetry:
+  enabled: false

@@ -1,0 +1,17 @@
+[package]
+name = "sheeled-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sheeled-core = { workspace = true }
+sheeled-detect = { workspace = true }
+sheeled-anchor = { workspace = true }
+sheeled-packs = { workspace = true }
+sheeled-ner = { workspace = true }
+
+[dev-dependencies]
+sheeled-core = { workspace = true }
+sheeled-policy = { workspace = true }

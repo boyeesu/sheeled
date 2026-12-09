@@ -1,0 +1,42 @@
+{
+  "language": "sw",
+  "name": "Swahili",
+  "notes": "Seed lexicon. Swahili is widely code-switched with English in Kenya and Tanzania, so English fraud terms often appear inside Swahili text; those are covered by the Pidgin and operator lexicons. Placeholder entries mark the categories that need operator-supplied terms.",
+  "terms": [
+    {
+      "term": "tuma pesa",
+      "category": "fraud",
+      "severity": "medium",
+      "action": "flag",
+      "note": "Send money. Not fraud by itself; flagged only in combination."
+    },
+    {
+      "term": "nitakupa nusu",
+      "category": "fraud",
+      "severity": "high",
+      "action": "flag",
+      "note": "I will give you half, a common investment-fraud lure."
+    },
+    {
+      "term": "tuma namba yako ya siri",
+      "category": "fraud",
+      "severity": "high",
+      "action": "block",
+      "note": "Send your secret number (PIN). Never legitimate."
+    },
+    {
+      "term": "akaunti yako itafungwa",
+      "category": "fraud",
+      "severity": "medium",
+      "action": "flag",
+      "note": "Your account will be closed, fear-based phishing pressure."
+    },
+    {
+      "term": "placeholder-hate-term",
+      "category": "hate_speech",
+      "severity": "high",
+      "action": "flag",
+      "note": "PLACEHOLDER. Replace with operator-supplied terms."
+    }
+  ]
+}

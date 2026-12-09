@@ -1,0 +1,34 @@
+[package]
+name = "sheeled-ner"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+# Enables the ONNX Runtime backend. Off by default because it pulls a large,
+# platform-specific native dependency; the trait and the dictionary backend
+# work without it.
+onnx = ["dep:ort", "dep:tokenizers", "dep:tracing"]
+
+[dependencies]
+sheeled-core = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+# Only the onnx backend logs (it reports inference failures instead of failing
+# silently), so the dependency rides with that feature.
+tracing = { workspace = true, optional = true }
+# `download-binaries` fetches a prebuilt ONNX Runtime, which is what makes a
+# default `--features onnx` build link without a system ONNX Runtime install.
+# `tls-rustls` bundles TLS for that download (no system OpenSSL). A deployment
+# that ships its own runtime should switch to `load-dynamic` instead.
+ort = { version = "2.0.0-rc.10", optional = true, default-features = false, features = ["std", "download-binaries", "tls-rustls"] }
+tokenizers = { version = "0.20", optional = true, default-features = false, features = ["onig"] }
+
+[dev-dependencies]
+# The evaluation example needs the engine to compare "engine with model" against
+# "engine without model". A dev-dependency cycle (engine depends on this crate
+# normally) is permitted by Cargo and keeps the harness next to the backend.
+sheeled-engine = { workspace = true }
+serde_json = { workspace = true }

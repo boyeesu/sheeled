@@ -1,0 +1,16 @@
+[package]
+name = "sheeled-dataset"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Synthetic training-data and regression-corpus generator for Sheeled."
+
+[dependencies]
+sheeled-core = { workspace = true }
+sheeled-checksum = { workspace = true }
+sheeled-engine = { workspace = true }
+sheeled-ner = { workspace = true }
+sheeled-packs = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

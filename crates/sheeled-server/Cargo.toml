@@ -1,0 +1,33 @@
+[package]
+name = "sheeled-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "sheeled-server"
+path = "src/main.rs"
+
+[dependencies]
+sheeled-core = { workspace = true }
+sheeled-engine = { workspace = true }
+sheeled-api = { workspace = true }
+sheeled-policy = { workspace = true }
+sheeled-packs = { workspace = true }
+sheeled-redact = { workspace = true }
+sheeled-extproc = { workspace = true }
+sheeled-audit = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+axum = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+reqwest = { workspace = true }
+clap = { workspace = true }
+tonic = { workspace = true }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
