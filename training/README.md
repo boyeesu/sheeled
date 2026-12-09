@@ -235,12 +235,26 @@ detector already produced, never create one — and because it is only as good a
 the text it was trained on. A deployment that wants name/address recall turns it
 on and sets `ner_threshold` (0.85 is a reasonable default).
 
-**Known limit.** `prepare.py` truncates training examples to 128 tokens
-(`--max-len`), but inference windows to 512. The model therefore generalises
-less well deep into a long document than near its start: on
-`eval_long_probe.jsonl` it recovers 6 of 11 gold spans at 0.33 precision. Raising
-`--max-len` (at the cost of training time) is the fix, and more African-language
-text remains the larger lever.
+**Known limit (being addressed in v5).** v4's training truncated examples to
+128 tokens (`prepare.py --max-len`), but inference windows to 512. The model
+therefore generalises less well deep into a long document than near its start:
+on `eval_long_probe.jsonl` it recovers 6 of 11 gold spans at 0.33 precision.
+v5 keeps the identical pipeline and just raises the ceiling — regenerate the
+split at `--max-len 256` and fine-tune with a larger effective batch:
+
+```sh
+python prepare.py --in data/raw.jsonl --in data/real.jsonl --out data \
+  --tokenizer ./models/xlmr --max-len 256
+python train.py --data data --out model_v5 --base ./models/xlmr \
+  --epochs 3 --batch 8 --lr 2e-5
+python export_onnx.py --model model_v5 --out model_v5/onnx
+```
+
+Doubling the sequence length doubles the per-step compute, so v5 trades a
+smaller batch and fewer epochs for the longer context. Its numbers are recorded
+under "Fifth run (v5)" once the run completes; the v4 numbers above remain the
+shipped baseline until then. More African-language text remains the larger
+lever regardless of context length.
 
 ## Requirements
 
@@ -278,7 +292,10 @@ cd training
 python prepare_real.py
 
 # 3. Align to the tokenizer and split. Repeat --in to concatenate sources.
-python prepare.py --in data/raw.jsonl --in data/real.jsonl --out data --tokenizer ./models/xlmr
+#    --max-len sets the training sequence ceiling; 128 is fast, 256 catches
+#    entities deeper in a long document. Regenerating is cheap (~8s); retraining
+#    is not, so pick the ceiling before you train.
+python prepare.py --in data/raw.jsonl --in data/real.jsonl --out data --tokenizer ./models/xlmr --max-len 256
 
 # 4. Fine-tune and export.
 python train.py --data data --out model_v4 --base ./models/xlmr --epochs 6 --batch 16
@@ -290,6 +307,43 @@ Yoruba, Amharic and Arabic alongside English. `prepare_real.py` expects the raw
 corpora under `real_data/`; it drops `ORG`/`LOC`/`DATE` rather than remapping
 them (a bare place is not an address) and maps only `PER`/`first_name`/
 `last_name` → `PERSON`, `street_address` → `ADDRESS`, and the contact labels.
+
+## Shipping the model
+
+The exported bundle is large and is **deliberately not in the source tree**:
+
+```
+model_v4/onnx/model.onnx         ~115 KB   graph
+model_v4/onnx/model.onnx.data    ~1.0 GB   external tensor payload
+model_v4/onnx/tokenizer.json     ~17 MB
+model_v4/onnx/labels.json        ~1.4 KB   id2label, must match the training run
+```
+
+`model.onnx` references `model.onnx.data` by relative path, so the four files
+must travel together and the directory must be passed intact to
+`OnnxNer::from_dir`. The ONNX feature is off by default; a deployment that ships
+a model builds with `--features onnx` and points `--ner-model <bundle dir>` at
+the extracted bundle.
+
+Three viable distribution paths, in order of preference for an on-prem,
+air-gapped product:
+
+1. **GitHub release asset** — attach the four files (or a `.tar.gz` of them) to
+   the tagged GitHub release the release workflow already creates. That workflow
+   publishes the binaries and the container image; because CI does not train,
+   the bundle is added as one further release asset (a one-line `gh release
+   upload`), never committed. The repo stays small, and the `NOTICE` stanzas
+   travel with the asset.
+2. **An internal OCI/artifact registry** — push the bundle as a versioned layer
+   and pull it beside the binary. Good when the operator already runs a registry
+   and wants signed, content-addressed artifacts.
+3. **Hugging Face Hub** — convenient, but it is a network dependency and an
+   off-machine copy; only appropriate for a deployment that is not air-gapped.
+
+The model is **Apache-2.0 clean** but carries upstream attributions (XLM-R base;
+Hausa VOA, Yoruba GV and Nemotron-PII training data). Whatever the channel, ship
+the `NOTICE` "Optional trained NER model" section with it. Do **not** commit the
+bundle to git — `.gitignore` blocks `*.onnx.data` and `training/model_v*/`.
 
 ## Evaluate
 

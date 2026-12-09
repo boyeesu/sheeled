@@ -22,6 +22,7 @@ __pycache__/
 #   - model*/ and models/ hold multi-GB checkpoints and the base encoder.
 #   - *.onnx.data is the external tensor payload of an exported bundle.
 /training/data/
+/training/data_ml128/
 /training/real_data/
 /training/models/
 /training/model/

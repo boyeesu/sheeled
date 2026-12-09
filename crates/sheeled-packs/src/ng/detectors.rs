@@ -8,12 +8,13 @@ use sheeled_detect::{ChecksumDetector, RegexDetector, RegexRule};
 /// The CBN bank codes Sheeled attempts when validating a NUBAN.
 ///
 /// The bank code is not embedded in the account number, so validation has to
-/// try known codes. This is a **denylist of the codes in active use**, not a
+/// try known codes. This is an **allowlist of the codes in active use**, not a
 /// proof of validity: with this many codes an arbitrary 10-digit string passes
 /// the check with probability `≈1 - 0.9^n`, so the resolver treats a valid check
 /// as *supporting* evidence and still requires a context anchor (see the Nigeria
-/// pack's `scoring` module). Codes are the CBN/NIBSS NIP codes; refresh from the
-/// current NIBSS table at deploy time.
+/// pack's `scoring` module). Codes are the CBN/NIBSS NIP codes current as of the
+/// `NOTICE`-linked sources; a deployment can override the set if the NIBSS table
+/// changes, without a core change.
 pub const CBN_BANK_CODES: &[&str] = &[
     "011", // First Bank of Nigeria
     "044", // Access Bank
