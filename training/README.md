@@ -235,12 +235,16 @@ detector already produced, never create one — and because it is only as good a
 the text it was trained on. A deployment that wants name/address recall turns it
 on and sets `ner_threshold` (0.85 is a reasonable default).
 
-**Known limit (being addressed in v5).** v4's training truncated examples to
-128 tokens (`prepare.py --max-len`), but inference windows to 512. The model
-therefore generalises less well deep into a long document than near its start:
-on `eval_long_probe.jsonl` it recovers 6 of 11 gold spans at 0.33 precision.
-v5 keeps the identical pipeline and just raises the ceiling — regenerate the
-split at `--max-len 256` and fine-tune with a larger effective batch:
+### Fifth run (v5): raising the token ceiling — a negative result
+
+v4's training truncated examples to 128 tokens, while inference windows to 512.
+It was tempting to read a handful of long documents — `eval_long_probe.jsonl`,
+6 rows and 11 spans, where v4 scores P=0.33 — as proof the model goes blind
+past token 128. **It does not.** That probe is too small; two or three bad rows
+dominate it. Built properly, the picture is different.
+
+v5 changed exactly one thing: regenerate the split at `--max-len 256` and
+fine-tune with a compensating batch, so the model sees twice the context.
 
 ```sh
 python prepare.py --in data/raw.jsonl --in data/real.jsonl --out data \
@@ -250,11 +254,39 @@ python train.py --data data --out model_v5 --base ./models/xlmr \
 python export_onnx.py --model model_v5 --out model_v5/onnx
 ```
 
-Doubling the sequence length doubles the per-step compute, so v5 trades a
-smaller batch and fewer epochs for the longer context. Its numbers are recorded
-under "Fifth run (v5)" once the run completes; the v4 numbers above remain the
-shipped baseline until then. More African-language text remains the larger
-lever regardless of context length.
+**Long-document eval.** `eval_long_holdout.jsonl` is 589 held-out test rows
+whose token length exceeds the old 128 ceiling — every one of them was truncated
+under v4's training. At threshold 0.85, through the engine:
+
+```
+                      rules only        v4                 v5
+all entities        P=0.891 R=0.330   P=0.893 R=0.742   P=0.891 R=0.748
+PERSON/ADDRESS only P=0.747 R=0.065   P=0.881 R=0.825   P=0.878 R=0.836
+```
+
+v5 buys **+0.006 recall (all entities) / +0.011 (names and addresses)** at
+essentially unchanged precision — within noise. The 6-row probe reports P=0.33
+for *both* models, so it discriminates nothing.
+
+**General eval — v5 is slightly worse.** On the mixed synthetic+real validation
+split v5's best epoch reaches **F1 0.954** with a **0.70% negative-FP rate**,
+against v4's **F1 0.966 / 0.28%**; on `eval_hard.jsonl` (unanchored identifiers)
+it gives up precision too (P=0.906 vs 0.929 at recall 0.53 vs 0.52).
+
+**Verdict: keep v4 shipped; v5 is a documented negative result.** Doubling the
+training window at three epochs and a lower learning rate did not pay for the
+longer context: the general model got weaker, and the long-document gain was
+negligible. The honest lesson the small probe could not give us: **v4 was
+already finding most long-document PII** (R≈0.83 on names and addresses past
+token 128), so "blind deep in the document" was a small-sample artifact, not a
+property of the model. The lever that remains is **more licensed
+African-language text**, not a larger context window. The v5 artefacts
+(`model_v5/`) are kept for the record and are not the shipped model.
+
+**Known limit, restated.** On the 589-row long set v4 leaves recall at 0.83
+(names/addresses) and 0.74 (all entities): it does miss some PII deep in long
+documents. That is a real ceiling — but one set by data, not by `--max-len`,
+which v5 showed is not the binding constraint.
 
 ## Requirements
 
@@ -292,10 +324,10 @@ cd training
 python prepare_real.py
 
 # 3. Align to the tokenizer and split. Repeat --in to concatenate sources.
-#    --max-len sets the training sequence ceiling; 128 is fast, 256 catches
-#    entities deeper in a long document. Regenerating is cheap (~8s); retraining
-#    is not, so pick the ceiling before you train.
-python prepare.py --in data/raw.jsonl --in data/real.jsonl --out data --tokenizer ./models/xlmr --max-len 256
+#    --max-len sets the training sequence ceiling. 128 is the shipped default;
+#    v5 tried 256 and it did not improve long-document recall (see "Fifth run"),
+#    so there is no reason to pay the extra training time.
+python prepare.py --in data/raw.jsonl --in data/real.jsonl --out data --tokenizer ./models/xlmr --max-len 128
 
 # 4. Fine-tune and export.
 python train.py --data data --out model_v4 --base ./models/xlmr --epochs 6 --batch 16
@@ -366,6 +398,9 @@ cargo build -p sheeled-ner --features onnx --example eval_ner
 # Names and addresses only (an entity filter keeps a correctly-found email
 # from counting as a false positive when the gold set carries none):
 ./target/debug/examples/eval_ner model_v4/onnx eval_person_holdout.jsonl PERSON,ADDRESS
+# Long documents: 589 held-out rows longer than the old 128-token ceiling.
+./target/debug/examples/eval_ner model_v4/onnx eval_long_holdout.jsonl
+./target/debug/examples/eval_ner model_v4/onnx eval_long_holdout.jsonl PERSON,ADDRESS
 ```
 
 > `eval_ner` merges adjacent same-entity gold spans separated by a single space

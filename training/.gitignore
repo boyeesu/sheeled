@@ -21,3 +21,6 @@ eval_ner.jsonl
 eval_hard.jsonl
 __pycache__/
 *.pyc
+# Transcripts from run_v5_post.sh (the numbers live in README.md).
+v5_eval.txt
+post_v5.out

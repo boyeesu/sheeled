@@ -197,10 +197,14 @@ behind `ner_threshold`. Turning it on is safe by design — it can only add
 supporting evidence to a candidate a detector already produced, never invent an
 entity.
 
-**Known limit.** Training truncated examples to 128 tokens, while inference
-windows to 512. The model therefore generalises less well deep into a long
-document than near its start; raising `--max-len` in `prepare.py` is the fix,
-and it costs training time.
+**Known limit — and a lever that turned out not to be the binding one.** We
+trained v5 at a 256-token ceiling (vs v4's 128) expecting a long-document gain.
+It bought almost nothing: on 589 held-out rows longer than the old ceiling, v5
+moved recall from 0.83 to 0.84 on names/addresses at the same precision, while
+being slightly *worse* on the general split (F1 0.954 vs 0.966). So **v4 stays
+the shipped model**, and the honest read is that long-document recall is a
+**data** ceiling (more licensed African-language text), not one a bigger context
+window fixes. The full result is under "Fifth run (v5)" in `training/README.md`.
 
 > Training runs are versioned under `training/model*`; `training/README.md`
 > records the exact command and the per-model numbers. Long inputs are windowed
