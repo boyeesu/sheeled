@@ -1,0 +1,10 @@
+# Keep the Docker build context small. `cargo build` needs crates/, Cargo.*,
+# policies/ and the workspace manifests — nothing else.
+/target
+/training
+/.git
+/.github
+/demo.sh
+*.onnx.data
+**/*.log
+**/__pycache__
