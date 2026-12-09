@@ -1,11 +1,21 @@
 # Generated data — reproducible from a seed, so never committed.
 data/
+# A copy of data/ at a different --max-len, kept only for local comparison.
+data_ml128/
+# The licensed CC-BY raw corpora — downloaded, not redistributed in-tree.
+real_data/
 # Downloaded base models and trained checkpoints — large, and re-derivable.
+# *.onnx.data is the external tensor payload of an exported bundle.
 models/
 model/
 model_smoke/
 model_v2/
 model_v3/
+model_v4/
+model_v5/
+*.onnx.data
+# Training logs (large, machine-specific progress bars).
+train_v*.log
 # Generated eval fixtures (eval_seed.jsonl is hand-authored and IS committed).
 eval_ner.jsonl
 eval_hard.jsonl
