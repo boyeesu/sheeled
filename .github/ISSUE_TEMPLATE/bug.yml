@@ -31,7 +31,7 @@ body:
     attributes:
       label: Environment
       description: OS, architecture, Rust version (`rustc --version`), deployment (binary/Docker/Helm).
-      placeholder: "macOS 15 arm64, rustc 1.89, Docker"
+      placeholder: "macOS 15 arm64, rustc 1.92, Docker"
     validations:
       required: true
   - type: textarea

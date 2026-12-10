@@ -12,7 +12,7 @@
   <a href="https://github.com/boyeesu/sheeled/releases"><img alt="Release" src="https://img.shields.io/github/v/release/boyeesu/sheeled?include_prereleases&sort=semver"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"></a>
   <a href="https://www.npmjs.com/package/sheeled"><img alt="npm" src="https://img.shields.io/npm/v/sheeled?logo=npm"></a>
-  <img alt="Rust" src="https://img.shields.io/badge/rust-1.89%2B-orange?logo=rust">
+  <img alt="Rust" src="https://img.shields.io/badge/rust-1.92%2B-orange?logo=rust">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey">
   <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg"></a>
 </p>
@@ -71,7 +71,7 @@ docker run -p 8081:8081 ghcr.io/boyeesu/sheeled:latest --origin NG
 
 ```sh
 git clone https://github.com/boyeesu/sheeled && cd sheeled
-cargo build --release             # needs Rust 1.89+
+cargo build --release             # needs Rust 1.92+
 ./demo.sh                         # a guided tour of every surface
 ```
 

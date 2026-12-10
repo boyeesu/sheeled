@@ -80,10 +80,25 @@ def test_unreachable_server_raises():
 #
 # These exercise the real `Guard().use(...)` path. They need guardrails-ai
 # installed; the rest of the file works without it.
+#
+# The dependency is resolved here, but the skip is applied per-test rather than
+# with a module-level `importorskip`: a module-level skip would discard the six
+# tests above too, and the runner then collects nothing and exits non-zero
+# (`pytest` treats "no tests collected" as failure), which is how a missing
+# optional dependency turned into a red CI run.
+guardrails = None
+try:
+    import guardrails  # noqa: F401
+except ImportError:
+    pass
 
-guardrails = pytest.importorskip("guardrails")
+needs_guardrails = pytest.mark.skipif(
+    guardrails is None,
+    reason="guardrails-ai is not installed",
+)
 
 
+@needs_guardrails
 def test_guard_accepts_the_validator():
     from guardrails import Guard
 
@@ -94,6 +109,7 @@ def test_guard_accepts_the_validator():
     assert guard.validate("Please review the quarterly report.").validation_passed
 
 
+@needs_guardrails
 def test_guard_transfer_blocks_cross_border_only():
     from guardrails import Guard
 

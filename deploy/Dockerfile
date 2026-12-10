@@ -1,5 +1,5 @@
 # Build stage.
-FROM rust:1.89-slim AS build
+FROM rust:1.92-slim AS build
 WORKDIR /src
 COPY . .
 RUN cargo build --release --bin sheeled --bin sheeled-server

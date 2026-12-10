@@ -16,9 +16,12 @@ cargo test --workspace            # run all tests
 ./demo.sh                         # a guided tour of every surface
 ```
 
-The workspace needs **Rust 1.89+** (one transitive dependency requires Cargo's
-`edition2024`, stable from 1.85; we pin 1.89). Python 3.11+ is only needed for
-the Guardrails AI integration.
+The workspace needs **Rust 1.92+**. The floor is set by the ONNX backend: its
+`ort` dependency (2.0.0-rc.15, whose `tls-rustls` feature we use) requires 1.92.
+The workspace declares this as `rust-version` in the root `Cargo.toml`, so
+Cargo's MSRV-aware resolver will not pull in a dependency the toolchain cannot
+build. Without the ONNX feature the rest of the workspace builds on older
+compilers. Python 3.11+ is only needed for the Guardrails AI integration.
 
 ## Before you open a PR
 

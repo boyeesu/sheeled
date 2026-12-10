@@ -7,7 +7,10 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
-  RUST_VERSION: "1.89"
+  # Keep in step with `rust-version` in the root Cargo.toml. 1.92 is the floor
+  # because the ONNX backend's `ort` dependency (2.0.0-rc.15, whose `tls-rustls`
+  # feature the crate needs) requires it.
+  RUST_VERSION: "1.92"
 
 jobs:
   test:

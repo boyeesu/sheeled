@@ -21,6 +21,13 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
+# The minimum supported Rust version. Declaring it lets Cargo's MSRV-aware
+# resolver refuse dependency updates that would need a newer compiler, which is
+# how `ort` (ONNX) silently drifted to a release requiring 1.92 while CI pinned
+# 1.89. The ONNX backend now *needs* 1.92 (`ort`'s `tls-rustls` feature first
+# appears in 2.0.0-rc.15), so 1.92 is the floor for the workspace. Keep this in
+# step with RUST_VERSION in .github/workflows/ci.yml.
+rust-version = "1.92"
 license = "Apache-2.0"
 repository = "https://github.com/boyeesu/sheeled"
 readme = "README.md"
