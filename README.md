@@ -3,8 +3,9 @@
 <p align="center"><strong>A guardrail for AI in Africa.</strong></p>
 
 <p align="center">
-  Detects African PII · enforces per-country data-protection and cross-border
-  transfer rules · sits in front of any AI gateway · Apache-2.0 · single binary.
+  Detects African PII and leaked secrets · enforces per-country data-protection
+  and cross-border transfer rules · sits in front of any AI gateway ·
+  Apache-2.0 · single binary.
 </p>
 
 <p align="center">
@@ -13,7 +14,7 @@
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"></a>
   <a href="https://www.npmjs.com/package/sheeled"><img alt="npm" src="https://img.shields.io/npm/v/sheeled?logo=npm"></a>
   <img alt="Rust" src="https://img.shields.io/badge/rust-1.92%2B-orange?logo=rust">
-  <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey">
+  <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux-lightgrey">
   <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg"></a>
 </p>
 
@@ -38,11 +39,24 @@ foreign model provider. **Sheeled makes that transfer decision enforceable.**
   **person names** and **postal addresses**. Detection is hybrid: regex shapes,
   real **checksums** (Luhn, CBN NUBAN mod-10, weighted mod-11), context
   **anchoring**, and an optional ML NER model.
+- **Detects secrets and credentials** — the other half of what leaks through an
+  AI surface. API keys (`sk-`, `sk-proj-`, `sk-ant-`, Google `AIza`), cloud
+  access keys (`AKIA…`), bearer and provider tokens (`ghp_`, `xoxb-`, `glpat-`,
+  JWTs), private-key blocks, and database connection strings with embedded
+  credentials. This is matched on **format** — the prefix and shape of a real
+  credential — so it fires the same way for every country pack, in prompts,
+  tool-call arguments, attachments and model responses alike. Other guardrails
+  key on Western PII shapes; a `sk-proj-…` in a prompt heading for a foreign
+  model provider is exactly the leak they miss.
 - **Enforces the law** — cross-border transfer decisions and breach-notification
   facts are encoded as embedded **Rego** policy, evaluated offline, per country.
 - **Fits your stack** — three surfaces with one engine behind them: an
   **OpenAI-compatible proxy**, a plain **HTTP API**, and an Envoy **`ext_proc`**
   gRPC service. Works with **LiteLLM**, Guardrails AI and any OpenAI client.
+- **Says why, machine-readably** — a block is not just a refusal. It carries a
+  stable `code`, the `transfer` pair it decided on, the `entities` found, and an
+  ordered list of `remedies`, so a gateway or agent can act on it instead of
+  showing a user an opaque error.
 - **Leaves an audit trail** — every decision is written to a hash-chained,
   Ed25519-signed log that stores **entity kinds and spans, never raw personal
   data**, and verifies offline against the public key.
@@ -80,6 +94,10 @@ cargo build --release             # needs Rust 1.92+
 ```sh
 # Detect African PII
 sheeled scan "Customer NIN 13478900989, account 0123456785, phone +2348021234567."
+
+# Detect a credential — matched on format, any country, any surface
+sheeled scan "key sk-proj-AbCd1234EfGh5678IjKl9012MnOp"
+# -> API_KEY [high] 0..36 — "sk-proj-AbCd1234EfGh5678IjKl9012MnOp"
 
 # Redact it
 sheeled redact "NIN 13478900989 account 0123456785"
@@ -185,6 +203,20 @@ unstructured personal data no pattern can enumerate — **person names** and
 - Every pack exposes the formats it **cannot confirm**, and those detections are
   flagged low-confidence rather than silently dropped.
 
+**Credentials** are detected separately from personal data, because they are
+recognised by **format** — the literal prefix and shape a provider issues —
+rather than by context. That makes them country-independent: the same rules
+apply under every pack. Detected kinds include provider API keys (`sk-proj-`,
+`sk-ant-`, `sk_live_`, `AIza…`, `npm_`, `hf_`, `xox…`, `ghp_`, `glpat-`), AWS
+access key IDs (`AKIA…`), JSON Web Tokens, PEM private-key blocks, and database
+connection strings carrying inline credentials. Payment-card numbers are
+detected too, validated by **Luhn** rather than by prefix alone, so a random
+sixteen-digit reference does not fire.
+
+Because a credential is unambiguous by shape, these rules need no context
+keyword to fire — which is the point: a key pasted into a prompt heading for a
+foreign model provider is caught before it is sent, not after.
+
 The measured model numbers, and the honest limits, are in
 [`docs/ner-and-content.md`](docs/ner-and-content.md) and
 [`training/README.md`](training/README.md).
@@ -237,7 +269,7 @@ See [`docs/architecture.md`](docs/architecture.md) for the full design and
 | Target | How |
 |---|---|
 | **Binary** | GitHub Releases (per-tag tarball) |
-| **npm** | `npm install -g sheeled` — prebuilt, no Rust toolchain |
+| **npm** | `npm install -g sheeled` — prebuilt, no Rust toolchain. macOS and Linux today; the Windows package is built by CI but awaits an npm support unblock (see [`docs/npm.md`](docs/npm.md)) |
 | **Container** | `ghcr.io/boyeesu/sheeled` (distroless, non-root) |
 | **Kubernetes** | Helm chart in [`deploy/helm/sheeled`](deploy/helm/sheeled) |
 | **Compose** | [`deploy/docker-compose.yml`](deploy/docker-compose.yml) |
