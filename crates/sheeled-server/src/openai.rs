@@ -62,7 +62,11 @@ pub async fn chat_completions(
                         .blocked_reason
                         .clone()
                         .unwrap_or_else(|| "blocked by Sheeled policy".to_string()),
-                    "type": "sheeled_transfer_blocked",
+                    // A policy block, not a malformed request — say so, so a
+                    // client or agent branches correctly.
+                    "type": "sheeled_policy_block",
+                    "code": outcome.response.block_detail.as_ref().map(|d| d.code.clone()),
+                    "block_detail": outcome.response.block_detail,
                     "findings": outcome.response.findings,
                 }
             })),
@@ -128,7 +132,10 @@ pub async fn chat_completions(
                 "error": {
                     "message": resp_outcome.response.blocked_reason
                         .unwrap_or_else(|| "response blocked by Sheeled policy".to_string()),
-                    "type": "sheeled_response_blocked"
+                    "type": "sheeled_policy_block",
+                    "code": resp_outcome.response.block_detail.as_ref().map(|d| d.code.clone()),
+                    "block_detail": resp_outcome.response.block_detail,
+                    "stage": "response"
                 }
             })),
         )
@@ -138,38 +145,47 @@ pub async fn chat_completions(
     (status, Json(payload)).into_response()
 }
 
-/// Pull the user/system message strings out of an OpenAI chat body.
+/// Pull every text segment worth inspecting out of an OpenAI chat body.
+///
+/// PII is PII wherever it sits in the payload, so this walks *all* the places
+/// content can hide, not just `content: "..."`:
+///
+/// - plain string content, and `{type:"text"}` content parts;
+/// - **attachments** — `{type:"file"}` / `{type:"input_file"}` with inline
+///   `file_data` (base64) or `file_data` as data-URL/plain text — decoded and
+///   scanned, because a CSV of customer records is the same PII as pasting it;
+/// - **tool calls** — the `function.arguments` JSON a model emits, and the
+///   `tool` role's result content fed back in an agent loop;
+/// - **images** — `{type:"image_url"}` / base64; we cannot OCR here, so the
+///   presence is returned as a marker string so the operator can decide (never
+///   silently ignored).
 fn extract_prompt_texts(body: &serde_json::Value) -> Vec<String> {
     let mut out = Vec::new();
     if let Some(messages) = body.get("messages").and_then(|m| m.as_array()) {
         for m in messages {
-            match m.get("content") {
-                Some(serde_json::Value::String(s)) => out.push(s.clone()),
-                Some(serde_json::Value::Array(parts)) => {
-                    for p in parts {
-                        if let Some(t) = p.get("text").and_then(|t| t.as_str()) {
-                            out.push(t.to_string());
-                        }
-                    }
-                }
-                _ => {}
-            }
+            sheeled_api::content::collect_message_text(m, &mut out);
         }
     }
     out
 }
 
 /// Pull the assistant text out of an OpenAI chat completion response.
+///
+/// Mirrors the request-side walk: string content, content parts, and the
+/// `tool_calls` a model emits (a tool call carrying an account number is
+/// personal data on the way out, exactly as it is on the way in).
 fn extract_completion_text(body: &serde_json::Value) -> Vec<String> {
     let mut out = Vec::new();
     if let Some(choices) = body.get("choices").and_then(|c| c.as_array()) {
         for c in choices {
-            if let Some(s) = c
-                .get("message")
-                .and_then(|m| m.get("content"))
-                .and_then(|t| t.as_str())
-            {
-                out.push(s.to_string());
+            let message = match c.get("message") {
+                Some(m) => m,
+                None => continue,
+            };
+            sheeled_api::content::collect_message_text(message, &mut out);
+            // Streaming deltas carry the same shapes under `delta`.
+            if let Some(delta) = c.get("delta") {
+                sheeled_api::content::collect_message_text(delta, &mut out);
             }
         }
     }
@@ -201,5 +217,101 @@ mod tests {
             "choices": [{"message": {"role": "assistant", "content": "hello"}}]
         });
         assert_eq!(extract_completion_text(&body), vec!["hello".to_string()]);
+    }
+
+    #[test]
+    fn extracts_inline_text_file_attachment() {
+        // `file_data` as plain text (no base64) must be scanned.
+        let body = json!({
+            "messages": [{
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": "analyse this"},
+                    {"type": "file", "file": {"filename": "c.csv", "file_data": "NIN 13478900989"}}
+                ]
+            }]
+        });
+        let texts = extract_prompt_texts(&body);
+        assert!(texts.iter().any(|t| t.contains("13478900989")), "{texts:?}");
+    }
+
+    #[test]
+    fn decodes_base64_file_attachment() {
+        // base64("NIN 13478900989")
+        let b64 = "TklOIDEzNDc4OTAwOTg5";
+        let body = json!({
+            "messages": [{
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": "see attached"},
+                    {"type": "file", "file_data": b64}
+                ]
+            }]
+        });
+        let texts = extract_prompt_texts(&body);
+        assert!(texts.iter().any(|t| t.contains("13478900989")), "{texts:?}");
+    }
+
+    #[test]
+    fn decodes_data_url_attachment() {
+        let body = json!({
+            "messages": [{
+                "role": "user",
+                "content": [
+                    {"type": "file", "file_data": "data:text/csv;base64,TklOIDEzNDc4OTAwOTg5"}
+                ]
+            }]
+        });
+        let texts = extract_prompt_texts(&body);
+        assert!(texts.iter().any(|t| t.contains("13478900989")), "{texts:?}");
+    }
+
+    #[test]
+    fn extracts_tool_call_arguments() {
+        let body = json!({
+            "messages": [{
+                "role": "assistant",
+                "content": null,
+                "tool_calls": [{
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {"name": "lookup", "arguments": "{\"nin\":\"13478900989\"}"}
+                }]
+            }]
+        });
+        let texts = extract_prompt_texts(&body);
+        assert!(texts.iter().any(|t| t.contains("13478900989")), "{texts:?}");
+    }
+
+    #[test]
+    fn flags_images_rather_than_ignoring_them() {
+        let body = json!({
+            "messages": [{
+                "role": "user",
+                "content": [{"type": "image_url", "image_url": {"url": "data:image/png;base64,AAAA"}}]
+            }]
+        });
+        let texts = extract_prompt_texts(&body);
+        assert!(
+            texts.iter().any(|t| t.contains("image-not-inspected")),
+            "{texts:?}"
+        );
+    }
+
+    #[test]
+    fn scans_tool_calls_in_a_completion_response() {
+        let body = json!({
+            "choices": [{
+                "message": {
+                    "role": "assistant",
+                    "content": null,
+                    "tool_calls": [{
+                        "function": {"name": "transfer", "arguments": "{\"account\":\"0123456785\"}"}
+                    }]
+                }
+            }]
+        });
+        let texts = extract_completion_text(&body);
+        assert!(texts.iter().any(|t| t.contains("0123456785")), "{texts:?}");
     }
 }

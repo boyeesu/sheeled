@@ -9,7 +9,8 @@
 //! 4. Redact, block, or pass through, and report findings.
 
 use crate::types::{
-    FindingSummary, GuardrailAction, GuardrailRequest, GuardrailResponse, InputType,
+    block_code, BlockDetail, FindingSummary, GuardrailAction, GuardrailRequest, GuardrailResponse,
+    InputType, TransferPair,
 };
 use sheeled_core::{EntityKind, Finding, Jurisdiction};
 use sheeled_engine::{Engine, EngineConfig};
@@ -134,7 +135,14 @@ impl SheeledGuardrail {
 
         let response = match (&decision, self.enforcement) {
             (PolicyDecision::Block { reason }, Enforcement::Block) => {
-                GuardrailResponse::blocked(reason.clone(), summarised)
+                let detail = build_block_detail(
+                    reason,
+                    self.origin,
+                    destination,
+                    &summarised,
+                    input.contains_special_category,
+                );
+                GuardrailResponse::blocked_with_detail(reason.clone(), detail, summarised)
             }
             (PolicyDecision::Block { .. }, Enforcement::Observe) => GuardrailResponse {
                 findings: summarised,
@@ -190,6 +198,7 @@ impl SheeledGuardrail {
         GuardrailResponse {
             action: GuardrailAction::GuardrailIntervened,
             blocked_reason: None,
+            block_detail: None,
             texts: texts_out,
             structured_messages: messages_out,
             findings,
@@ -239,6 +248,83 @@ fn summarise(f: &Finding) -> FindingSummary {
     }
 }
 
+/// Build the structured, machine-actionable block detail from the decision.
+///
+/// The `code` is derived from the situation rather than the free-text reason, so
+/// callers get a stable value to branch on even if the human wording changes.
+fn build_block_detail(
+    reason: &str,
+    origin: Jurisdiction,
+    destination: Option<Jurisdiction>,
+    findings: &[FindingSummary],
+    special_category: bool,
+) -> BlockDetail {
+    let mut entities: Vec<String> = findings.iter().map(|f| f.entity.clone()).collect();
+    entities.sort();
+    entities.dedup();
+
+    let cross_border = destination.map(|d| d != origin).unwrap_or(false);
+
+    let code = if !cross_border && destination.is_none() {
+        // Blocked with no destination at all: not a transfer case.
+        block_code::OTHER
+    } else if special_category {
+        block_code::SPECIAL_CATEGORY_TRANSFER
+    } else if reason.contains("localisation") || reason.contains("localization") {
+        block_code::LOCALISATION_REQUIRED
+    } else if reason.contains("adequate") {
+        block_code::INADEQUATE_DESTINATION
+    } else if reason.contains("lawful basis") || reason.contains("consent") {
+        block_code::NO_LAWFUL_BASIS
+    } else {
+        block_code::OTHER
+    };
+
+    // Remedies, most-preferred first. These are the levers the *deployer* and
+    // the *caller* actually have; an agent can try them in order.
+    let mut remedies: Vec<String> = Vec::new();
+    match code {
+        block_code::NO_LAWFUL_BASIS => {
+            remedies.push(
+                "attach a lawful basis (consent, contract necessity, or a permit) and retry".into(),
+            );
+            remedies.push(
+                "redact the personal data before sending (sheeled --enforcement redact)".into(),
+            );
+            remedies.push("route the request to a model in the origin jurisdiction".into());
+        }
+        block_code::INADEQUATE_DESTINATION => {
+            remedies.push(
+                "send to a jurisdiction Sheeled treats as adequate, or establish safeguards".into(),
+            );
+            remedies.push("redact the personal data before sending".into());
+        }
+        block_code::SPECIAL_CATEGORY_TRANSFER => {
+            remedies.push("special-category data needs a higher bar than ordinary transfers; do not send in the clear".into());
+            remedies.push("redact, or process in-region".into());
+        }
+        block_code::LOCALISATION_REQUIRED => {
+            remedies
+                .push("this jurisdiction forbids the transfer; process the data in-region".into());
+        }
+        _ => {
+            remedies.push("review the policy decision and the findings".into());
+        }
+    }
+
+    BlockDetail {
+        code: code.to_string(),
+        summary: reason.to_string(),
+        transfer: Some(TransferPair {
+            from: origin.code().to_string(),
+            to: destination.map(|d| d.code().to_string()),
+        }),
+        entities,
+        rule: None, // populated when the policy engine records a citation
+        remedies,
+    }
+}
+
 fn all_entities() -> Vec<EntityKind> {
     sheeled_packs::all_entities()
 }
@@ -280,6 +366,18 @@ mod tests {
         let out = guardrail().evaluate(&req(&["NIN 13478900989"]), Some(Jurisdiction::KE));
         assert_eq!(out.response.action, GuardrailAction::Blocked);
         assert!(out.response.blocked_reason.is_some());
+    }
+
+    #[test]
+    fn block_carries_machine_readable_detail() {
+        let out = guardrail().evaluate(&req(&["NIN 13478900989"]), Some(Jurisdiction::KE));
+        let d = out.response.block_detail.expect("block detail present");
+        assert_eq!(d.code, crate::types::block_code::NO_LAWFUL_BASIS);
+        let t = d.transfer.expect("transfer pair present");
+        assert_eq!(t.from, "NG");
+        assert_eq!(t.to.as_deref(), Some("KE"));
+        assert!(d.entities.iter().any(|e| e == "NG_NIN"), "{:?}", d.entities);
+        assert!(!d.remedies.is_empty(), "a caller needs a next step");
     }
 
     #[test]

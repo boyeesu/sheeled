@@ -11,6 +11,7 @@
 //! The contract was derived from LiteLLM's own type definitions and hook
 //! implementation. See `docs/integration/litellm.md`.
 
+pub mod content;
 pub mod evaluate;
 pub mod types;
 

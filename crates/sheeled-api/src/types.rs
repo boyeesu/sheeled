@@ -75,6 +75,41 @@ fn collect_text(value: &serde_json::Value, out: &mut Vec<String>) {
         serde_json::Value::String(s) => out.push(s.clone()),
         serde_json::Value::Array(a) => a.iter().for_each(|v| collect_text(v, out)),
         serde_json::Value::Object(o) => {
+            // Tool calls carry their arguments as a JSON string — personal data
+            // travels there too (an agent looking up a record by NIN).
+            if let Some(calls) = o.get("tool_calls").and_then(|c| c.as_array()) {
+                for call in calls {
+                    if let Some(args) = call
+                        .get("function")
+                        .and_then(|f| f.get("arguments"))
+                        .and_then(|a| a.as_str())
+                    {
+                        out.push(args.to_string());
+                    }
+                }
+            }
+            if let Some(args) = o
+                .get("function_call")
+                .and_then(|f| f.get("arguments"))
+                .and_then(|a| a.as_str())
+            {
+                out.push(args.to_string());
+            }
+            // Attachments: inline base64 `file_data` (a CSV/PDF of records).
+            if let Some(data) = o.get("file_data").and_then(|v| v.as_str()) {
+                match crate::content::decode_attachment(data) {
+                    Some(decoded) => out.push(decoded),
+                    None => out.push(data.to_string()),
+                }
+            }
+            if let Some(inner) = o.get("file") {
+                if let Some(data) = inner.get("file_data").and_then(|v| v.as_str()) {
+                    match crate::content::decode_attachment(data) {
+                        Some(decoded) => out.push(decoded),
+                        None => out.push(data.to_string()),
+                    }
+                }
+            }
             // Prefer "content" and "text" fields; recurse otherwise.
             if let Some(c) = o.get("content") {
                 collect_text(c, out);
@@ -110,6 +145,15 @@ pub struct GuardrailResponse {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blocked_reason: Option<String>,
 
+    /// The structured, machine-actionable reason a payload was blocked.
+    ///
+    /// `blocked_reason` is the human string a gateway prints; this block is for
+    /// the *caller* — a client, an agent, or an LLM — to branch on. It carries a
+    /// stable `code`, the transfer pair, the offending entity kinds, the rule
+    /// that fired, and a suggested remedy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub block_detail: Option<BlockDetail>,
+
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub texts: Option<Vec<String>>,
 
@@ -121,21 +165,93 @@ pub struct GuardrailResponse {
     pub findings: Vec<FindingSummary>,
 }
 
+/// A structured description of why a payload was blocked, for a machine caller.
+///
+/// The design goal: an agent that receives this can decide what to do next
+/// without parsing prose — retry with consent, redact, route to a local model,
+/// or stop. Fields are additive; new `code` values may appear over time, so a
+/// caller should treat an unknown `code` as "blocked, reason unknown".
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct BlockDetail {
+    /// A stable, machine-readable code. See [`block_code`].
+    pub code: String,
+    /// A one-line human summary (same intent as `blocked_reason`).
+    pub summary: String,
+    /// The transfer being evaluated, e.g. `{"from":"NG","to":"KE"}`; `to` is
+    /// absent when no destination was supplied.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub transfer: Option<TransferPair>,
+    /// The entity kinds that triggered the block, deduplicated and sorted.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub entities: Vec<String>,
+    /// Where the rule comes from, when known, e.g. `"NDPA 2023 s.43"`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule: Option<String>,
+    /// Machine-actionable next steps, in the order a caller should consider them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub remedies: Vec<String>,
+}
+
+/// The jurisdiction pair a transfer decision concerns.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct TransferPair {
+    /// Origin jurisdiction code, e.g. `NG`.
+    #[serde(rename = "from")]
+    pub from: String,
+    /// Destination jurisdiction code, e.g. `KE`, when one was supplied.
+    #[serde(rename = "to", skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
+}
+
+/// Stable block codes. A caller branches on these; the human strings may change.
+pub mod block_code {
+    /// A cross-border transfer with no lawful basis (the common case).
+    pub const NO_LAWFUL_BASIS: &str = "SHEELED_NO_LAWFUL_BASIS";
+    /// Transfer to a jurisdiction that does not offer adequate protection.
+    pub const INADEQUATE_DESTINATION: &str = "SHEELED_INADEQUATE_DESTINATION";
+    /// Special-category data moving without the higher bar the law requires.
+    pub const SPECIAL_CATEGORY_TRANSFER: &str = "SHEELED_SPECIAL_CATEGORY_TRANSFER";
+    /// Hard localisation: this jurisdiction forbids the transfer outright.
+    pub const LOCALISATION_REQUIRED: &str = "SHEELED_LOCALISATION_REQUIRED";
+    /// Blocked for a reason that does not map to a known code.
+    pub const OTHER: &str = "SHEELED_BLOCKED";
+}
+
 impl GuardrailResponse {
     pub fn none() -> Self {
         Self {
             action: GuardrailAction::None,
             blocked_reason: None,
+            block_detail: None,
             texts: None,
             structured_messages: None,
             findings: Vec::new(),
         }
     }
 
+    /// A block, human reason only (no structured detail). Prefer
+    /// [`GuardrailResponse::blocked_with_detail`] so a caller can branch.
     pub fn blocked(reason: impl Into<String>, findings: Vec<FindingSummary>) -> Self {
         Self {
             action: GuardrailAction::Blocked,
             blocked_reason: Some(reason.into()),
+            block_detail: None,
+            texts: None,
+            structured_messages: None,
+            findings,
+        }
+    }
+
+    /// A block carrying both the human reason and the structured detail.
+    pub fn blocked_with_detail(
+        reason: impl Into<String>,
+        detail: BlockDetail,
+        findings: Vec<FindingSummary>,
+    ) -> Self {
+        Self {
+            action: GuardrailAction::Blocked,
+            blocked_reason: Some(reason.into()),
+            block_detail: Some(detail),
             texts: None,
             structured_messages: None,
             findings,
