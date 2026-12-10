@@ -132,23 +132,49 @@ jobs:
       - name: Sync versions to the workspace version
         run: node packages/npm/set-version.js
 
+      # Publish each platform package, tolerating only the one benign failure:
+      # the version is already on the registry (a re-run). Anything else — a
+      # spam-detection 403, an auth failure, a real rejection — must fail the
+      # job. The previous `|| echo "already published"` swallowed every error,
+      # including a genuine block, and reported success for a package that
+      # never landed.
       - name: Publish platform packages (idempotent)
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
+          failed=0
           for pkg in darwin-arm64 darwin-x64 linux-arm64 linux-x64 win32-x64; do
             [ -d "packages/npm/platform/$pkg" ] || continue
             echo "== sheeled-$pkg =="
-            (cd "packages/npm/platform/$pkg" && npm publish --access public) || \
-              echo "   (already at this version — skipped)"
+            log=$(mktemp)
+            if (cd "packages/npm/platform/$pkg" && npm publish --access public) 2>&1 | tee "$log"; then
+              continue
+            fi
+            if grep -q "You cannot publish over the previously published versions" "$log"; then
+              echo "   -> already at this version, skipping"
+            else
+              echo "   -> FAILED to publish sheeled-$pkg (see above)"
+              failed=1
+            fi
           done
+          exit "$failed"
 
-      # Last, so the family is complete before anything points at it.
+      # The meta-package is published LAST so users never resolve to a
+      # half-populated family. Same idempotency rule as above.
       - name: Publish the meta-package
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
           cd packages/npm
-          npm publish --access public
+          log=$(mktemp)
+          if npm publish --access public 2>&1 | tee "$log"; then
+            exit 0
+          fi
+          if grep -q "You cannot publish over the previously published versions" "$log"; then
+            echo "   -> already at this version, skipping"
+            exit 0
+          fi
+          echo "   -> FAILED to publish sheeled (see above)"
+          exit 1
