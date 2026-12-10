@@ -18,11 +18,11 @@ name: Publish npm
 # each target on a matching runner is the dependable path. Linux ships glibc;
 # a musl/Alpine variant can be added later as a second linux package.
 #
-# Runner capacity is the fragile part, not the build. `macos-13` (the only
-# public Intel-macOS image) can sit queued for a long time with no runner
-# assigned, so each build has a timeout: a starved runner fails its leg rather
-# than blocking the family indefinitely. `fail-fast: false` means the other
-# platforms still publish.
+# Runner capacity is the fragile part, not the build. GitHub retires macOS
+# images on a schedule and a job pinned to a retired label queues forever rather
+# than failing, so each build has a timeout: a starved runner fails its leg
+# instead of blocking the family indefinitely. `fail-fast: false` means the
+# other platforms still publish.
 
 on:
   push:
@@ -47,16 +47,16 @@ jobs:
           - target: aarch64-unknown-linux-gnu
             pkg: linux-arm64
             runner: ubuntu-24.04-arm
-          # Intel macOS. `macos-13` is the last public x86_64 image and has the
-          # scarcest capacity; if it is retired, drop this leg and the
-          # darwin-x64 package (Rosetta runs the arm64 binary, so x64 macOS
-          # users still work).
+          # Intel macOS. `macos-13` was retired on 2025-12-04 and jobs pinned to
+          # it never provision — they queue indefinitely. `macos-15-intel` is
+          # the replacement (the last GitHub-hosted x86_64 macOS image, itself
+          # slated for retirement in Autumn 2027, after which Intel macOS users
+          # build from source or run the arm64 binary under Rosetta).
           - target: x86_64-apple-darwin
             pkg: darwin-x64
-            runner: macos-13
-          # `macos-14` resolves to an org-restricted arm64 large-runner
-          # configuration on this repository, which fails to provision.
-          # `macos-latest` is the public arm64 image and works.
+            runner: macos-15-intel
+          # `macos-latest` is the public arm64 image. Pin the major version
+          # instead of `-latest` when macOS 14 support ends (2026-11-02).
           - target: aarch64-apple-darwin
             pkg: darwin-arm64
             runner: macos-latest
