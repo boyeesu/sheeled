@@ -103,26 +103,43 @@ It is a two-job pipeline:
 
 ### Publish status
 
-All five platform packages and the meta-package are published at `0.1.0`:
+All five platform packages and the meta-package are published; `latest` is
+**0.2.1**.
 
-| Package | How it first published |
+| Version | What it is |
 |---|---|
-| `sheeled` (meta) | manual, from a 2FA-bypass token |
-| `sheeled-darwin-arm64` | manual (the only target buildable on the author's machine) |
-| `sheeled-darwin-x64`, `sheeled-linux-x64`, `sheeled-linux-arm64`, `sheeled-windows-x64` | the CI matrix on a `v*` tag |
+| `0.1.0` | first release; macOS arm64 only, and the POSIX binaries shipped non-executable |
+| `0.2.0` | all five platforms, including the renamed `sheeled-windows-x64`; binaries still non-executable |
+| `0.2.1` | **current** — the `chmod +x` fix, so the binaries actually run |
 
-`npm install sheeled` therefore works on macOS (arm64/x64), Linux (x64/arm64)
-and Windows x64 — npm installs the one package matching your `os`/`cpu`.
+`0.1.0` and `0.2.0` install but fail with `EACCES` on macOS and Linux; use
+`0.2.1` or later. The registry has no way to republish a version, so the fix
+went out as a new one.
+
+`npm install sheeled` works on macOS (arm64/x64), Linux (x64/arm64) and Windows
+x64 — npm installs the one package matching your `os`/`cpu`.
+
+Two packaging traps are worth knowing, both hit during these releases and both
+now guarded in CI:
+
+- **The executable bit does not survive the build/publish boundary.**
+  `actions/upload-artifact` does not preserve file modes, so the binaries arrive
+  as `0644` and npm packs that mode; the package then installs cleanly and dies
+  with `EACCES` before `main`. The publish job `chmod +x`es the POSIX binaries
+  and then asserts mode `755`, failing the job otherwise.
+- **The Windows package must not be named `win32-x64`** (see above).
 
 ### Note on 2FA and staged publishing
 
-Two things to expect on npm today, both observed during the first publish:
+Two things to expect on npm today:
 
 - **2FA is enforced for publishing.** A granular token with *Bypass two-factor
   authentication* enabled is needed for a non-interactive publish. npm is
   **retiring 2FA-bypass tokens for direct publishing in January 2027** — the
   token is automatically revoked then. CI should use **Trusted Publishing**
   (OIDC) instead, which needs no token at all; wire that before the deadline.
+  Note that a 2FA-bypass token **cannot unpublish** either, so any cleanup of a
+  bad version needs an interactive session.
 - **A placeholder version may appear.** A first publish through some npm
   versions records a `0.0.0-stage` placeholder alongside the real version. It is
   inert — `latest` points at the real version, so no consumer resolves it — but a
@@ -141,7 +158,7 @@ Two things to expect on npm today, both observed during the first publish:
 ```sh
 # 1. bump the workspace version in Cargo.toml, commit
 # 2. tag and push
-git tag v0.1.0 && git push origin v0.1.0
+git tag v0.2.2 && git push origin v0.2.2
 ```
 
 The tag triggers the binary release (GitHub Release + GHCR image) **and** the npm
