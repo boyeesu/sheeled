@@ -19,7 +19,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 # The minimum supported Rust version. Declaring it lets Cargo's MSRV-aware
 # resolver refuse dependency updates that would need a newer compiler, which is

@@ -1,6 +1,6 @@
 {
   "name": "sheeled-linux-arm64",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Prebuilt sheeled binaries for linux (arm64). Installed automatically as an optional dependency of \"sheeled\"; do not install directly.",
   "os": [
     "linux"

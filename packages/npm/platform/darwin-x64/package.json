@@ -1,6 +1,6 @@
 {
   "name": "sheeled-darwin-x64",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Prebuilt sheeled binaries for darwin (x64). Installed automatically as an optional dependency of \"sheeled\"; do not install directly.",
   "os": [
     "darwin"
