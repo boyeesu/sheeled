@@ -18,12 +18,22 @@ sheeled-linux-arm64
 sheeled-win32-x64           # built and staged by CI; not yet on the registry
 ```
 
-Windows is the one gap: CI builds the package and uploads it as an artifact, but
-npm's spam detection refuses to create the `sheeled-win32-x64` name (it flags a
-new name carrying two multi-megabyte binaries). The package will appear once npm
-support lifts the block; the other four published normally. Before that point,
-`npm install sheeled` on Windows resolves no matching optional dependency and
-the launcher reports it clearly.
+Windows is the one gap. npm's spam detection refuses to create the
+`sheeled-win32-x64` name, and this is **not** a transient rate limit — it
+reproduces on an isolated first publish, and repeated retries change nothing.
+It is also not about the binaries, or that specific name: with a minimal
+`package.json` and no files at all, every new name combining the `sheeled-`
+prefix with a platform token (`win32`, `x64`) is refused, while `sheeled-x64`
+alone, `win32-x64-…` alone and `sheeled-win32-probe` all succeed. The name
+pattern, not the payload, is what trips the heuristic — plausible, given the
+volume of fake `*-win32-x64` binary packages the filter exists to catch.
+
+The outcome is the same: **only npm support can lift it** (the error itself
+points at `https://npmjs.com/support`, and a support request raised while
+signed in under the package owner is the route). The other four published
+normally. A 2FA-bypass token cannot unpublish, so any cleanup also needs an
+interactive session. Until the block is lifted, `npm install sheeled` on Windows
+resolves no matching optional dependency and the launcher reports it clearly.
 
 ## Why not WASM or a JS port?
 
