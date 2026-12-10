@@ -36,6 +36,20 @@ fn universal_rules() -> Vec<EntityRule> {
         // from any other capitalized run, so it needs a gazetteer hit or a
         // model score before it fires.
         EntityRule::anchored(EntityKind::Person),
+        // Credentials fire on format: a vendor prefix (`sk-`, `AKIA`, `ghp_`)
+        // or an unambiguous structure (a PEM header, a JWT, a connection string
+        // with an inline password) is distinctive enough to stand alone. These
+        // are not "African PII" but they are the other half of what leaks
+        // through a gateway, and their agent is a security incident.
+        EntityRule::format_sufficient(EntityKind::ApiKey),
+        EntityRule::format_sufficient(EntityKind::CloudAccessKey),
+        EntityRule::format_sufficient(EntityKind::PrivateKey),
+        EntityRule::format_sufficient(EntityKind::ConnectionString),
+        EntityRule::format_sufficient(EntityKind::JsonWebToken),
+        // A generic `password = "..."` assignment is anchored by the pattern
+        // itself: it does not match unless a secret-naming key word precedes the
+        // value, so the regex is its own context and it fires on format.
+        EntityRule::format_sufficient(EntityKind::GenericSecret),
     ]
 }
 
@@ -141,6 +155,10 @@ impl Engine {
             content,
             universal: vec![
                 Box::new(sheeled_detect::universal::detector()),
+                // Secrets fire on format alone, so they run for every pack,
+                // like email and phone. A leaked credential is a security
+                // incident whether or not it is "African PII".
+                Box::new(sheeled_detect::secrets::detector()),
                 Box::new(sheeled_detect::address::detector()),
                 Box::new(sheeled_detect::person::PersonDetector),
             ],
@@ -234,6 +252,13 @@ impl Engine {
 }
 
 fn find_and_dedup(mut findings: Vec<Finding>) -> Vec<Finding> {
+    // A credential that *contains* another finding wins: the `hunter2@db.internal`
+    // inside `postgres://admin:hunter2@db.internal/...` is not an email address,
+    // it is part of a connection string, and reporting it as an email hides the
+    // fact that a password is present. Drop any finding strictly inside a
+    // higher-priority credential span.
+    findings = suppress_inside_credentials(findings);
+
     // Sort by span start, then by confidence (High first).
     findings.sort_by(|a, b| {
         a.span
@@ -269,6 +294,59 @@ fn find_and_dedup(mut findings: Vec<Finding>) -> Vec<Finding> {
         }
     }
     out
+}
+
+/// Drop findings wholly contained in a credential finding.
+///
+/// Credentials are structured and specific; a sub-span inside one is almost
+/// always a coincidental shape match (an email-shaped `user:pass@host`). The
+/// credential finding is the truthful, higher-severity answer, so the inner
+/// finding is noise that would mislead a reader about what leaked.
+fn suppress_inside_credentials(findings: Vec<Finding>) -> Vec<Finding> {
+    // A generic `SECRET` (a keyed assignment) should yield to a more specific
+    // credential at the same or enclosing span — `sk-...` is an API_KEY, and
+    // saying "SECRET" too is redundant noise on the same text.
+    let specific: Vec<sheeled_core::Span> = findings
+        .iter()
+        .filter(|f| {
+            matches!(
+                f.entity,
+                EntityKind::ApiKey
+                    | EntityKind::CloudAccessKey
+                    | EntityKind::PrivateKey
+                    | EntityKind::ConnectionString
+                    | EntityKind::JsonWebToken
+            )
+        })
+        .map(|f| f.span)
+        .collect();
+
+    let credential_spans: Vec<sheeled_core::Span> = findings
+        .iter()
+        .filter(|f| f.sensitivity == sheeled_core::Sensitivity::Credential)
+        .map(|f| f.span)
+        .collect();
+
+    findings
+        .into_iter()
+        .filter(|f| {
+            // The generic catch-all drops when a specific credential overlaps.
+            if f.entity == EntityKind::GenericSecret
+                && specific.iter().any(|s| overlaps(*s, f.span))
+            {
+                return false;
+            }
+            // Keep every credential.
+            if f.sensitivity == sheeled_core::Sensitivity::Credential {
+                return true;
+            }
+            // Drop anything strictly inside a credential span (the email-shaped
+            // `user:pass@host` inside a connection string, say).
+            !credential_spans
+                .iter()
+                .any(|s| s.start <= f.span.start && f.span.end <= s.end && *s != f.span)
+        })
+        .collect()
 }
 
 /// Entities that describe the same kind of value and therefore cannot both be

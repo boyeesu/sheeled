@@ -41,14 +41,28 @@ pub async fn litellm_guardrail(
     let destination = headers
         .get("x-sheeled-destination")
         .and_then(|v| v.to_str().ok())
-        .and_then(sheeled_core::Jurisdiction::from_code)
+        .map(|s| s.trim().to_string())
+        .or_else(|| req.destination_header())
+        .and_then(|s| sheeled_core::Jurisdiction::from_code(&s))
         .or_else(|| state.destination());
 
-    let outcome = state.guardrail.evaluate(&req, destination);
+    // A caller may declare the origin jurisdiction per request, so one instance
+    // can evaluate transfers out of several countries.
+    let origin = headers
+        .get("x-sheeled-origin")
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.trim().to_string())
+        .or_else(|| req.origin_header())
+        .and_then(|s| sheeled_core::Jurisdiction::from_code(&s));
+
+    let effective_origin = origin.unwrap_or_else(|| state.config.origin);
+    let outcome = state
+        .guardrail
+        .evaluate_with_origin(&req, destination, origin);
 
     // Record the decision in the tamper-evident audit log. Only the entity
     // kinds, spans and the decision are stored, never the matched text.
-    record_audit(&state, &req, destination, &outcome);
+    record_audit(&state, &req, effective_origin, destination, &outcome);
 
     tracing::debug!(
         action = ?outcome.response.action,
@@ -62,6 +76,7 @@ pub async fn litellm_guardrail(
 fn record_audit(
     state: &AppState,
     req: &GuardrailRequest,
+    origin: sheeled_core::Jurisdiction,
     destination: Option<sheeled_core::Jurisdiction>,
     outcome: &sheeled_api::GuardrailOutcome,
 ) {
@@ -103,7 +118,7 @@ fn record_audit(
     if let Ok(mut log) = state.audit.lock() {
         log.append(sheeled_audit::AuditEntry {
             request_id,
-            jurisdiction: state.config.origin.code().to_string(),
+            jurisdiction: origin.code().to_string(),
             destination: destination.map(|d| d.code().to_string()),
             decision,
             reason,

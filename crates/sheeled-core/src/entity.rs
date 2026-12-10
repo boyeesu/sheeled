@@ -79,6 +79,19 @@ pub enum EntityKind {
     // build with no model does not guess at names.
     Person,
     Address,
+
+    // Credentials and secrets
+    //
+    // Not personal data, but the other half of what leaks through an AI gateway:
+    // an engineer pastes a config, a notebook, or a stack trace and a live
+    // credential goes to a third-party model. Detected on format (a recognisable
+    // prefix and shape), so they fire with no context and no model.
+    ApiKey,
+    CloudAccessKey,
+    PrivateKey,
+    ConnectionString,
+    JsonWebToken,
+    GenericSecret,
 }
 
 impl EntityKind {
@@ -126,6 +139,12 @@ impl EntityKind {
             EntityKind::EmailAddress => "EMAIL_ADDRESS",
             EntityKind::Person => "PERSON",
             EntityKind::Address => "ADDRESS",
+            EntityKind::ApiKey => "API_KEY",
+            EntityKind::CloudAccessKey => "CLOUD_ACCESS_KEY",
+            EntityKind::PrivateKey => "PRIVATE_KEY",
+            EntityKind::ConnectionString => "CONNECTION_STRING",
+            EntityKind::JsonWebToken => "JWT",
+            EntityKind::GenericSecret => "SECRET",
         }
     }
 
@@ -137,6 +156,14 @@ impl EntityKind {
             | EntityKind::NgAfriGoCard
             | EntityKind::EgMeezaCard
             | EntityKind::PaymentCard => Sensitivity::Financial,
+            // Credentials: the leak that most directly enables an account
+            // takeover, and never legitimately part of a prompt.
+            EntityKind::ApiKey
+            | EntityKind::CloudAccessKey
+            | EntityKind::PrivateKey
+            | EntityKind::ConnectionString
+            | EntityKind::JsonWebToken
+            | EntityKind::GenericSecret => Sensitivity::Credential,
             _ => Sensitivity::Personal,
         }
     }

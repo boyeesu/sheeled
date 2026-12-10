@@ -46,10 +46,19 @@ pub async fn chat_completions(
     let destination = headers
         .get("x-sheeled-destination")
         .and_then(|v| v.to_str().ok())
-        .and_then(sheeled_core::Jurisdiction::from_code)
+        .map(|s| s.trim().to_string())
+        .and_then(|s| sheeled_core::Jurisdiction::from_code(&s))
         .or_else(|| state.destination());
 
-    let outcome = state.guardrail.evaluate(&guard_req, destination);
+    let origin = headers
+        .get("x-sheeled-origin")
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.trim().to_string())
+        .and_then(|s| sheeled_core::Jurisdiction::from_code(&s));
+
+    let outcome = state
+        .guardrail
+        .evaluate_with_origin(&guard_req, destination, origin);
 
     use sheeled_api::types::GuardrailAction;
     if outcome.response.action == GuardrailAction::Blocked {

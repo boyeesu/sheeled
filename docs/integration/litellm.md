@@ -5,9 +5,16 @@ changes are needed.
 
 ## 1. Run Sheeled
 
+Sheeled is self-hosted — it never sends prompt content anywhere except the
+upstream you configure, which is what makes it usable under African data
+localisation rules. Run it as a sidecar to your LiteLLM gateway:
+
 ```sh
 sheeled-server --bind 0.0.0.0:8081 --origin NG
 ```
+
+There is no hosted endpoint to point at, by design. `api_base` in the next step
+is your own service.
 
 ## 2. Point LiteLLM at it
 
@@ -18,14 +25,24 @@ guardrails:
   - guardrail_name: "sheeled-africa"
     litellm_params:
       guardrail: generic_guardrail_api
-      mode: "pre_call"            # also: during_call, post_call
+      mode: [pre_call, post_call]   # also: during_call
       api_base: "http://sheeled:8081"
       # optional: fail_open | fail_closed
       unreachable_fallback: fail_closed
+      extra_headers:
+        - x-sheeled-destination
+        - x-sheeled-origin
 ```
 
 LiteLLM appends `/beta/litellm_basic_guardrail_api` to `api_base` itself, which
 is the path Sheeled serves.
+
+`mode` is a list. `pre_call` guards what the caller sends; `post_call` guards
+what the model returns. Sheeled is bidirectional — a model that echoes a
+customer's account number back is the same incident as a caller sending one — so
+both are worth having. `during_call` runs in parallel with the model call: it
+blocks reliably but cannot rewrite content, so it is the wrong choice when you
+want `--enforcement redact`.
 
 ## 3. Choosing a destination jurisdiction
 
@@ -40,10 +57,19 @@ or per request with a header:
 
 ```
 x-sheeled-destination: KE
+x-sheeled-origin: ZA
 ```
 
-(In a LiteLLM deployment, the header can be injected by the client or by a
-small proxy rule; a first-class deployment-config option is planned.)
+**`extra_headers` is required for the per-request headers to work.** LiteLLM
+forwards a caller's header to a guardrail *by value* only when the name is
+listed there; every other header arrives as the literal string `"[present]"`,
+which Sheeled ignores. Leave it out and each request falls back to the server's
+`--destination` default. The client then sets the header on its normal API call
+and LiteLLM passes it through — no proxy rule needed.
+
+`x-sheeled-origin` matters on a shared gateway: one Sheeled instance serves
+traffic that originates in several countries, and the policy bundle consulted
+depends on where the data is being processed *from*, not just where it is going.
 
 ## What the endpoint returns
 
@@ -104,3 +130,20 @@ the caller** — a client, an agent, or an LLM — to act on without parsing pro
 Sheeled returns `NONE` quickly when it finds nothing. If Sheeled is unreachable,
 behaviour is LiteLLM's `unreachable_fallback` — `fail_closed` by default. For a
 shadow rollout, start with `fail_open` plus Sheeled's `--enforcement observe`.
+
+Two settings, not one, control this, and they compose:
+
+- `unreachable_fallback: fail_closed` (default) covers the guardrail endpoint
+  being **unreachable** — connection failure, timeout, or a 502/503/504 from an
+  intermediary.
+- `fail_on_error: true` (default) is the broader control: **any** guardrail
+  error blocks, including a non-2xx response or a malformed body.
+
+Leave both at their defaults in production. Sheeled is a security control, and
+`fail_on_error: false` is a complete bypass — any failure of either service lets
+the request through unguarded. Only a valid Sheeled verdict can act on a
+request.
+
+Because Sheeled is stateless per call, `num_retries: 1` is safe here and worth
+setting: it resends a check that timed out, rather than failing a request whose
+verdict was lost in transit.

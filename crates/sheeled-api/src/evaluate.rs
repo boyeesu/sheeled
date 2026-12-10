@@ -99,6 +99,22 @@ impl SheeledGuardrail {
         req: &GuardrailRequest,
         destination: Option<Jurisdiction>,
     ) -> GuardrailOutcome {
+        self.evaluate_with_origin(req, destination, None)
+    }
+
+    /// Evaluate a request with an explicit origin override.
+    ///
+    /// A multi-country gateway serves traffic with different origins on one
+    /// instance; `origin` lets the caller say which jurisdiction the data is
+    /// being processed *from*, so the correct policy bundle is consulted. When
+    /// `None`, the guardrail's configured origin is used.
+    pub fn evaluate_with_origin(
+        &self,
+        req: &GuardrailRequest,
+        destination: Option<Jurisdiction>,
+        origin: Option<Jurisdiction>,
+    ) -> GuardrailOutcome {
+        let origin = origin.unwrap_or(self.origin);
         let texts = req.all_texts();
 
         // Gather findings across all segments.
@@ -120,7 +136,7 @@ impl SheeledGuardrail {
         }
 
         // Ask policy. Special-category is inferred from the entities present.
-        let mut input = PolicyInput::new(self.origin);
+        let mut input = PolicyInput::new(origin);
         input.destination_jurisdiction = destination;
         input.entities_present = all.iter().map(|f| f.entity.label().to_string()).collect();
         input.contains_special_category = all
@@ -137,7 +153,7 @@ impl SheeledGuardrail {
             (PolicyDecision::Block { reason }, Enforcement::Block) => {
                 let detail = build_block_detail(
                     reason,
-                    self.origin,
+                    origin,
                     destination,
                     &summarised,
                     input.contains_special_category,
