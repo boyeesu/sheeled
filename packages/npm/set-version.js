@@ -37,19 +37,35 @@ function rewrite(file, fn) {
   fs.writeFileSync(p, JSON.stringify(json, null, 2) + '\n');
 }
 
-// The meta-package: its own version and every optionalDependency pin.
+const platformDir = path.join(root, 'platform');
+
+// Which platform packages actually exist on disk. A build leg that failed is
+// absent, and the meta-package must not advertise an optionalDependency with no
+// package behind it.
+const present = new Set(
+  fs
+    .readdirSync(platformDir)
+    .filter((entry) => fs.existsSync(path.join(platformDir, entry, 'package.json'))),
+);
+
+// The meta-package: its own version, every optionalDependency pin, and no pin
+// for a platform that is not part of this release.
 rewrite('package.json', (pkg) => {
   pkg.version = version;
   for (const dep of Object.keys(pkg.optionalDependencies)) {
-    pkg.optionalDependencies[dep] = version;
+    const short = dep.replace(/^sheeled-/, '');
+    if (!present.has(short)) {
+      console.warn(`  dropping optionalDependency ${dep} (no platform package)`);
+      delete pkg.optionalDependencies[dep];
+    } else {
+      pkg.optionalDependencies[dep] = version;
+    }
   }
 });
 
-// Every platform package.
-const platformDir = path.join(root, 'platform');
-for (const entry of fs.readdirSync(platformDir)) {
+// Every platform package that exists.
+for (const entry of present) {
   const pj = path.join(platformDir, entry, 'package.json');
-  if (!fs.existsSync(pj)) continue;
   const json = JSON.parse(fs.readFileSync(pj, 'utf8'));
   json.version = version;
   fs.writeFileSync(pj, JSON.stringify(json, null, 2) + '\n');

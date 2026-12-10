@@ -17,6 +17,12 @@ name: Publish npm
 # toolchain (cmake, nasm, a musl cross-linker) that is fragile in CI. Building
 # each target on a matching runner is the dependable path. Linux ships glibc;
 # a musl/Alpine variant can be added later as a second linux package.
+#
+# Runner capacity is the fragile part, not the build. `macos-13` (the only
+# public Intel-macOS image) can sit queued for a long time with no runner
+# assigned, so each build has a timeout: a starved runner fails its leg rather
+# than blocking the family indefinitely. `fail-fast: false` means the other
+# platforms still publish.
 
 on:
   push:
@@ -30,6 +36,7 @@ jobs:
   build:
     name: build ${{ matrix.pkg }}
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -40,6 +47,10 @@ jobs:
           - target: aarch64-unknown-linux-gnu
             pkg: linux-arm64
             runner: ubuntu-24.04-arm
+          # Intel macOS. `macos-13` is the last public x86_64 image and has the
+          # scarcest capacity; if it is retired, drop this leg and the
+          # darwin-x64 package (Rosetta runs the arm64 binary, so x64 macOS
+          # users still work).
           - target: x86_64-apple-darwin
             pkg: darwin-x64
             runner: macos-13
@@ -104,9 +115,17 @@ jobs:
       - name: Place binaries into the platform packages
         run: |
           set -euo pipefail
+          # A platform whose build leg failed has no artifact here; publish the
+          # rest rather than failing the whole family. The meta-package simply
+          # will not list an optionalDependency it has no binary for.
           for pkg in darwin-arm64 darwin-x64 linux-arm64 linux-x64 win32-x64; do
-            mkdir -p "packages/npm/platform/$pkg/bin"
-            cp -v /tmp/npm-artifacts/npm-$pkg/* "packages/npm/platform/$pkg/bin/"
+            if [ -d "/tmp/npm-artifacts/npm-$pkg" ]; then
+              mkdir -p "packages/npm/platform/$pkg/bin"
+              cp -v /tmp/npm-artifacts/npm-$pkg/* "packages/npm/platform/$pkg/bin/"
+            else
+              echo "!! no artifact for $pkg — dropping it from this release"
+              rm -rf "packages/npm/platform/$pkg"
+            fi
           done
 
       # Align every package.json and its optionalDependencies pins to the tag.
@@ -119,6 +138,7 @@ jobs:
         run: |
           set -euo pipefail
           for pkg in darwin-arm64 darwin-x64 linux-arm64 linux-x64 win32-x64; do
+            [ -d "packages/npm/platform/$pkg" ] || continue
             echo "== sheeled-$pkg =="
             (cd "packages/npm/platform/$pkg" && npm publish --access public) || \
               echo "   (already at this version — skipped)"
