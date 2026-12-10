@@ -15,8 +15,15 @@ sheeled-darwin-arm64        # platform package: bin/sheeled, bin/sheeled-server
 sheeled-darwin-x64
 sheeled-linux-x64
 sheeled-linux-arm64
-sheeled-win32-x64
+sheeled-win32-x64           # built and staged by CI; not yet on the registry
 ```
+
+Windows is the one gap: CI builds the package and uploads it as an artifact, but
+npm's spam detection refuses to create the `sheeled-win32-x64` name (it flags a
+new name carrying two multi-megabyte binaries). The package will appear once npm
+support lifts the block; the other four published normally. Before that point,
+`npm install sheeled` on Windows resolves no matching optional dependency and
+the launcher reports it clearly.
 
 ## Why not WASM or a JS port?
 

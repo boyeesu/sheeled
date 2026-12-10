@@ -62,7 +62,16 @@ request and the response.
 | macOS | x64 (Intel) | `sheeled-darwin-x64` |
 | Linux | x64 | `sheeled-linux-x64` |
 | Linux | arm64 | `sheeled-linux-arm64` |
-| Windows | x64 | `sheeled-win32-x64` |
+| Windows | x64 | `sheeled-win32-x64` *(not yet published — see below)* |
+
+> **Windows is not published yet.** Every package in the table is built and
+> staged by CI, but npm's automated spam detection refuses to create the
+> `sheeled-win32-x64` package (`Package name triggered spam detection`) — it is
+> a brand-new name carrying two multi-megabyte binaries, which trips the
+> heuristic. The other four published normally. Until npm support lifts the
+> block, Windows users should build from source or use the container image.
+> Installing `sheeled` on Windows reports the missing platform cleanly rather
+> than failing obscurely.
 
 The Linux binaries are built on native Linux runners and are **glibc**-linked.
 They run on any standard glibc distribution (Debian, Ubuntu, RHEL, and the
@@ -74,7 +83,7 @@ message and exits non-zero.
 
 ## How the platform packages work
 
-`npm install sheeled` pulls in all five platform packages as
+`npm install sheeled` pulls in the platform packages as
 `optionalDependencies`; npm installs **only the one matching your `os`/`cpu`**
 and silently skips the rest. The `bin/sheeled.js` launcher resolves the
 installed package and execs its binary, forwarding args, stdio and the exit
