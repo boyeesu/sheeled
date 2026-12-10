@@ -131,6 +131,30 @@ jobs:
             fi
           done
 
+      # upload-artifact does not preserve the executable bit, so the binaries
+      # arrive as 0644 and npm's tarball records that mode. The launcher then
+      # fails with EACCES on a POSIX host — the package installs correctly and
+      # simply cannot run. Set the bit back before packing. (.exe needs no mode,
+      # so this is a no-op for Windows.)
+      - name: Make the POSIX binaries executable
+        run: |
+          set -euo pipefail
+          chmod +x packages/npm/platform/*/bin/sheeled \
+                   packages/npm/platform/*/bin/sheeled-server 2>/dev/null || true
+
+      - name: Verify the tarballs carry the executable bit
+        run: |
+          set -euo pipefail
+          for pkg in darwin-arm64 darwin-x64 linux-arm64 linux-x64; do
+            [ -d "packages/npm/platform/$pkg" ] || continue
+            mode=$(stat -c '%a' "packages/npm/platform/$pkg/bin/sheeled")
+            echo "sheeled-$pkg bin/sheeled mode: $mode"
+            if [ "$mode" != "755" ]; then
+              echo "::error::sheeled-$pkg/bin/sheeled is not executable ($mode)"
+              exit 1
+            fi
+          done
+
       # Align every package.json and its optionalDependencies pins to the tag.
       - name: Sync versions to the workspace version
         run: node packages/npm/set-version.js
