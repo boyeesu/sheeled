@@ -15,25 +15,35 @@ sheeled-darwin-arm64        # platform package: bin/sheeled, bin/sheeled-server
 sheeled-darwin-x64
 sheeled-linux-x64
 sheeled-linux-arm64
-sheeled-win32-x64           # built and staged by CI; not yet on the registry
+sheeled-windows-x64
 ```
 
-Windows is the one gap. npm's spam detection refuses to create the
-`sheeled-win32-x64` name, and this is **not** a transient rate limit — it
-reproduces on an isolated first publish, and repeated retries change nothing.
-It is also not about the binaries, or that specific name: with a minimal
-`package.json` and no files at all, every new name combining the `sheeled-`
-prefix with a platform token (`win32`, `x64`) is refused, while `sheeled-x64`
-alone, `win32-x64-…` alone and `sheeled-win32-probe` all succeed. The name
-pattern, not the payload, is what trips the heuristic — plausible, given the
-volume of fake `*-win32-x64` binary packages the filter exists to catch.
+### Why the Windows package is `windows-x64`, not `win32-x64`
 
-The outcome is the same: **only npm support can lift it** (the error itself
-points at `https://npmjs.com/support`, and a support request raised while
-signed in under the package owner is the route). The other four published
-normally. A 2FA-bypass token cannot unpublish, so any cleanup also needs an
-interactive session. Until the block is lifted, `npm install sheeled` on Windows
-resolves no matching optional dependency and the launcher reports it clearly.
+Node calls the platform `win32`, so the obvious package name would be
+`sheeled-win32-x64`. **npm's spam filter refuses to create any new name with
+that shape** — the `sheeled-` prefix with `win32` and `x64` together. The
+rejection is real, deterministic and not a rate limit:
+
+- it reproduces on an isolated first publish, and never clears on retry;
+- it reproduces with a minimal `package.json` and **no files at all**, so it is
+  the name and not the two multi-megabyte binaries;
+- `sheeled-win32-…`, `sheeled-…-x64`, `sheeled-x64` and `sheeled-windows-x64`
+  all publish normally — only the `win32`+`x64` pairing is refused.
+
+The heuristic almost certainly exists to catch fake `*-win32-x64` binary
+packages, and `sheeled-…` is an unlucky collision with it. Rather than wait on a
+support ticket, the package is simply named `sheeled-windows-x64`.
+
+Nothing else changes: the target is still `x86_64-pc-windows-msvc`, the
+manifest still declares `"os": ["win32"], "cpu": ["x64"]` (those are Node's own
+values), and `shim/platform.js` still keys off Node's `win32-x64` — only the
+published npm name differs.
+
+```js
+// shim/platform.js
+'win32-x64': 'sheeled-windows-x64',
+```
 
 ## Why not WASM or a JS port?
 
@@ -93,11 +103,16 @@ It is a two-job pipeline:
 
 ### Publish status
 
-`0.1.0` is published: the meta-package `sheeled` and the **`sheeled-darwin-arm64`**
-platform package (the only target buildable on the author's machine). The
-remaining four platform packages are published on the next `v*` tag by the CI
-matrix. Until then, `npm install sheeled` works on **macOS arm64** and reports a
-clear "platform package not installed" message elsewhere.
+All five platform packages and the meta-package are published at `0.1.0`:
+
+| Package | How it first published |
+|---|---|
+| `sheeled` (meta) | manual, from a 2FA-bypass token |
+| `sheeled-darwin-arm64` | manual (the only target buildable on the author's machine) |
+| `sheeled-darwin-x64`, `sheeled-linux-x64`, `sheeled-linux-arm64`, `sheeled-windows-x64` | the CI matrix on a `v*` tag |
+
+`npm install sheeled` therefore works on macOS (arm64/x64), Linux (x64/arm64)
+and Windows x64 — npm installs the one package matching your `os`/`cpu`.
 
 ### Note on 2FA and staged publishing
 

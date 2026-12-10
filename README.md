@@ -14,7 +14,7 @@
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"></a>
   <a href="https://www.npmjs.com/package/sheeled"><img alt="npm" src="https://img.shields.io/npm/v/sheeled?logo=npm"></a>
   <img alt="Rust" src="https://img.shields.io/badge/rust-1.92%2B-orange?logo=rust">
-  <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux-lightgrey">
+  <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey">
   <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg"></a>
 </p>
 
@@ -269,7 +269,7 @@ See [`docs/architecture.md`](docs/architecture.md) for the full design and
 | Target | How |
 |---|---|
 | **Binary** | GitHub Releases (per-tag tarball) |
-| **npm** | `npm install -g sheeled` — prebuilt, no Rust toolchain. macOS and Linux today; the Windows package is built by CI but awaits an npm support unblock (see [`docs/npm.md`](docs/npm.md)) |
+| **npm** | `npm install -g sheeled` — prebuilt, no Rust toolchain, on macOS, Linux and Windows |
 | **Container** | `ghcr.io/boyeesu/sheeled` (distroless, non-root) |
 | **Kubernetes** | Helm chart in [`deploy/helm/sheeled`](deploy/helm/sheeled) |
 | **Compose** | [`deploy/docker-compose.yml`](deploy/docker-compose.yml) |

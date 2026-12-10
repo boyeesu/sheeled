@@ -1,6 +1,6 @@
 {
   "name": "sheeled-linux-x64",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Prebuilt sheeled binaries for linux (x64). Installed automatically as an optional dependency of \"sheeled\"; do not install directly.",
   "os": [
     "linux"

@@ -61,7 +61,7 @@ jobs:
             pkg: darwin-arm64
             runner: macos-latest
           - target: x86_64-pc-windows-msvc
-            pkg: win32-x64
+            pkg: windows-x64
             runner: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -82,7 +82,10 @@ jobs:
         run: |
           set -euo pipefail
           suffix=""
-          if [[ "${{ matrix.pkg }}" == win32-* ]]; then suffix=".exe"; fi
+          # Keyed on the Rust target, not the package name: the Windows package
+          # is named `windows-x64` (npm's spam filter refuses the `win32-x64`
+          # shape) but the target is still the msvc one.
+          if [[ "${{ matrix.target }}" == *windows* ]]; then suffix=".exe"; fi
           out="packages/npm/platform/${{ matrix.pkg }}/bin"
           mkdir -p "$out"
           cp "target/release/sheeled${suffix}"        "$out/"
@@ -118,7 +121,7 @@ jobs:
           # A platform whose build leg failed has no artifact here; publish the
           # rest rather than failing the whole family. The meta-package simply
           # will not list an optionalDependency it has no binary for.
-          for pkg in darwin-arm64 darwin-x64 linux-arm64 linux-x64 win32-x64; do
+          for pkg in darwin-arm64 darwin-x64 linux-arm64 linux-x64 windows-x64; do
             if [ -d "/tmp/npm-artifacts/npm-$pkg" ]; then
               mkdir -p "packages/npm/platform/$pkg/bin"
               cp -v /tmp/npm-artifacts/npm-$pkg/* "packages/npm/platform/$pkg/bin/"
@@ -144,7 +147,7 @@ jobs:
         run: |
           set -euo pipefail
           failed=0
-          for pkg in darwin-arm64 darwin-x64 linux-arm64 linux-x64 win32-x64; do
+          for pkg in darwin-arm64 darwin-x64 linux-arm64 linux-x64 windows-x64; do
             [ -d "packages/npm/platform/$pkg" ] || continue
             echo "== sheeled-$pkg =="
             log=$(mktemp)

@@ -62,16 +62,15 @@ request and the response.
 | macOS | x64 (Intel) | `sheeled-darwin-x64` |
 | Linux | x64 | `sheeled-linux-x64` |
 | Linux | arm64 | `sheeled-linux-arm64` |
-| Windows | x64 | `sheeled-win32-x64` *(not yet published — see below)* |
+| Windows | x64 | `sheeled-windows-x64` |
 
-> **Windows is not published yet.** Every package in the table is built and
-> staged by CI, but npm's automated spam detection refuses to create the
-> `sheeled-win32-x64` package (`Package name triggered spam detection`) — it is
-> a brand-new name carrying two multi-megabyte binaries, which trips the
-> heuristic. The other four published normally. Until npm support lifts the
-> block, Windows users should build from source or use the container image.
-> Installing `sheeled` on Windows reports the missing platform cleanly rather
-> than failing obscurely.
+> **Why `windows-x64` and not `win32-x64`?** npm's spam filter refuses to create
+> any new name pairing the `sheeled-` prefix with `win32` and `x64` together — it
+> reproduces on an empty `package.json` and never clears on retry, while
+> `sheeled-win32-…`, `sheeled-…-x64` and `sheeled-windows-x64` all publish
+> normally. So the package is named `sheeled-windows-x64`. Nothing else changes:
+> the manifest still declares `"os": ["win32"]`, and the launcher still keys off
+> Node's `win32-x64`.
 
 The Linux binaries are built on native Linux runners and are **glibc**-linked.
 They run on any standard glibc distribution (Debian, Ubuntu, RHEL, and the

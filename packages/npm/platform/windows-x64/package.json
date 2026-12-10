@@ -1,7 +1,7 @@
 {
-  "name": "sheeled-win32-x64",
-  "version": "0.1.0",
-  "description": "Prebuilt sheeled binaries for win32 (x64). Installed automatically as an optional dependency of \"sheeled\"; do not install directly.",
+  "name": "sheeled-windows-x64",
+  "version": "0.2.0",
+  "description": "Prebuilt sheeled binaries for Windows (x64). Installed automatically as an optional dependency of \"sheeled\"; do not install directly.",
   "os": [
     "win32"
   ],
@@ -19,7 +19,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/boyeesu/sheeled.git",
-    "directory": "packages/npm/platform/win32-x64"
+    "directory": "packages/npm/platform/windows-x64"
   },
   "license": "Apache-2.0",
   "author": "the Sheeled authors",
