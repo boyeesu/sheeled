@@ -82,6 +82,78 @@ async fn foreign_transfer_blocks() {
     assert!(body["blocked_reason"].is_string());
 }
 
+/// LiteLLM forwards the caller's headers **in the body** under
+/// `request_headers`, not as HTTP headers on its own call. If this path
+/// regresses, per-request jurisdiction silently falls back to the server
+/// default and every request is judged against the wrong destination — a
+/// fail-open in the direction that matters.
+#[tokio::test]
+async fn destination_from_forwarded_request_headers_blocks() {
+    let resp = app()
+        .oneshot(post(
+            "/beta/litellm_basic_guardrail_api",
+            serde_json::json!({
+                "input_type": "request",
+                "texts": ["Customer NIN 13478900989"],
+                "request_data": {},
+                "request_headers": {"x-sheeled-destination": "KE"}
+            }),
+            None,
+        ))
+        .await
+        .unwrap();
+    let body = body_json(resp).await;
+    assert_eq!(body["action"], "BLOCKED");
+    assert_eq!(body["block_detail"]["transfer"]["to"], "KE");
+}
+
+/// A header the gateway did not allowlist arrives as `"[present]"`. Treating
+/// that literal as a jurisdiction would be worse than ignoring it.
+#[tokio::test]
+async fn stripped_forwarded_header_is_ignored() {
+    let resp = app()
+        .oneshot(post(
+            "/beta/litellm_basic_guardrail_api",
+            serde_json::json!({
+                "input_type": "request",
+                "texts": ["Customer NIN 13478900989"],
+                "request_data": {},
+                "request_headers": {"x-sheeled-destination": "[present]"}
+            }),
+            None,
+        ))
+        .await
+        .unwrap();
+    let body = body_json(resp).await;
+    assert_eq!(body["action"], "NONE");
+}
+
+/// One instance serving several countries consults the policy bundle for the
+/// origin the caller declares, so the transfer pair is the caller's, not the
+/// server's startup default.
+#[tokio::test]
+async fn origin_from_forwarded_request_headers_changes_the_decision() {
+    let resp = app()
+        .oneshot(post(
+            "/beta/litellm_basic_guardrail_api",
+            serde_json::json!({
+                "input_type": "request",
+                "texts": ["Customer NIN 13478900989"],
+                "request_data": {},
+                "request_headers": {
+                    "x-sheeled-origin": "ZA",
+                    "x-sheeled-destination": "KE"
+                }
+            }),
+            None,
+        ))
+        .await
+        .unwrap();
+    let body = body_json(resp).await;
+    assert_eq!(body["action"], "BLOCKED");
+    assert_eq!(body["block_detail"]["transfer"]["from"], "ZA");
+}
+
 #[tokio::test]
 async fn domestic_processing_passes() {
     // The server's origin is NG, so NG -> NG is domestic processing and passes.
