@@ -30,3 +30,9 @@ __pycache__/
 
 # Helm
 deploy/helm/**/charts/*.tgz
+
+# npm packaging: built tarballs and injected binaries are never committed.
+*.tgz
+/packages/npm/platform/*/bin/*
+!/packages/npm/platform/*/bin/.gitkeep
+node_modules/

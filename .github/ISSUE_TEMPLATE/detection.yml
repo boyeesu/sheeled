@@ -1,0 +1,69 @@
+name: Detection issue (false positive / negative)
+description: Sheeled missed a piece of African PII, or flagged something that is not PII.
+title: "[detect] "
+labels: ["detection"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Detection quality is the product, so thank you. **Redact any real personal
+        data before pasting.** Synthetic values that *look* real are ideal.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of problem?
+      options:
+        - False negative — it missed PII it should catch
+        - False positive — it flagged something that is not PII
+        - Wrong jurisdiction or wrong entity kind
+    validations:
+      required: true
+  - type: input
+    id: input
+    attributes:
+      label: Exact input
+      description: The precise text you fed in (redacted).
+      placeholder: "Customer NIN 13478900989, phone +2348021234567."
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: What you expected
+      placeholder: "NG_NIN at [13,24) with high confidence"
+    validations:
+      required: true
+  - type: input
+    id: actual
+    attributes:
+      label: What you got
+      placeholder: "no findings"
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: How did you run it?
+      options:
+        - CLI (sheeled scan/redact/check)
+        - HTTP API (/evaluate)
+        - LiteLLM Generic Guardrail
+        - OpenAI-compatible proxy
+        - Envoy ext_proc
+        - Rust library
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: "v0.1.0 or git SHA"
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+      description: A citation for the format, a minimised repro, the model/threshold in use.
+    validations:
+      required: false

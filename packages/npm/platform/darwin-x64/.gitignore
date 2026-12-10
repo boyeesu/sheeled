@@ -1,0 +1,3 @@
+# The native binary is copied in by CI before `npm publish`.
+bin/*
+!bin/.gitkeep

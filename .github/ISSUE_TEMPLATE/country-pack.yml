@@ -1,0 +1,50 @@
+name: Country pack request
+description: Ask for, or propose, coverage for a new jurisdiction.
+title: "[pack] "
+labels: ["country-pack"]
+body:
+  - type: input
+    id: country
+    attributes:
+      label: Country and ISO code
+      placeholder: "Senegal (SN)"
+    validations:
+      required: true
+  - type: input
+    id: law
+    attributes:
+      label: Data-protection law
+      placeholder: "Law 2008-12 (and CNDP/… guidance)"
+    validations:
+      required: true
+  - type: textarea
+    id: identifiers
+    attributes:
+      label: Identifiers to detect
+      description: The national ID, tax number, phone format, payment identifiers — with a source for each.
+      placeholder: |
+        - National ID: 13 digits, format per …
+        - Phone: +221 7X XXX XXXX
+    validations:
+      required: true
+  - type: textarea
+    id: transfer
+    attributes:
+      label: Cross-border transfer regime
+      description: What the law says about transferring personal data out of the country, with a citation.
+    validations:
+      required: true
+  - type: input
+    id: breach
+    attributes:
+      label: Breach-notification duty
+      description: The statutory standard and the clock, or "no general duty".
+    validations:
+      required: false
+  - type: checkboxes
+    id: offer
+    attributes:
+      label: Would you like to implement it?
+      options:
+        - label: I can open a PR using the country-pack guide in CONTRIBUTING.md
+          required: false

@@ -1,0 +1,65 @@
+{
+  "name": "sheeled",
+  "version": "0.1.0",
+  "description": "A guardrail for AI in Africa — detect African PII and enforce per-country data-protection and cross-border transfer rules in front of any AI gateway. Apache-2.0.",
+  "bin": {
+    "sheeled": "bin/sheeled.js",
+    "sheeled-server": "bin/sheeled-server.js"
+  },
+  "files": [
+    "bin/",
+    "shim/",
+    "README.md"
+  ],
+  "optionalDependencies": {
+    "sheeled-darwin-arm64": "0.1.0",
+    "sheeled-darwin-x64": "0.1.0",
+    "sheeled-linux-arm64": "0.1.0",
+    "sheeled-linux-x64": "0.1.0",
+    "sheeled-win32-x64": "0.1.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "os": [
+    "darwin",
+    "linux",
+    "win32"
+  ],
+  "cpu": [
+    "x64",
+    "arm64"
+  ],
+  "keywords": [
+    "ai",
+    "guardrail",
+    "guardrails",
+    "pii",
+    "data-protection",
+    "privacy",
+    "africa",
+    "nigeria",
+    "kenya",
+    "south-africa",
+    "ghana",
+    "egypt",
+    "litellm",
+    "openai",
+    "envoy",
+    "compliance",
+    "ndpa",
+    "popia",
+    "gdpr-africa"
+  ],
+  "homepage": "https://github.com/boyeesu/sheeled",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/boyeesu/sheeled.git",
+    "directory": "packages/npm"
+  },
+  "bugs": {
+    "url": "https://github.com/boyeesu/sheeled/issues"
+  },
+  "license": "Apache-2.0",
+  "author": "the Sheeled authors"
+}

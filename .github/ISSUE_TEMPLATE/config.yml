@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/boyeesu/sheeled/security/advisories/new
+    about: Report a detection bypass, policy flaw, or audit-integrity issue privately.
+  - name: Question or usage help
+    url: https://github.com/boyeesu/sheeled/discussions
+    about: Ask about setup, integration, or a country regime.
