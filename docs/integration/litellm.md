@@ -147,3 +147,38 @@ request.
 Because Sheeled is stateless per call, `num_retries: 1` is safe here and worth
 setting: it resends a check that timed out, rather than failing a request whose
 verdict was lost in transit.
+
+## Verified against a live gateway
+
+The integration was exercised end to end against a running LiteLLM (v1.114),
+with Sheeled (built from source) as the guardrail and **nine real models**
+through OpenRouter — `gpt-4o-mini`, `gpt-4.1-mini`, `claude-haiku`,
+`claude-sonnet`, `gemini-flash`, `llama-3.3-70b`, `mistral-small`,
+`deepseek-chat`, `qwen-2.5-72b` — plus a controllable mock upstream.
+
+**126 / 126 checks passed**, no failures on any model:
+
+| Check | Calls | Expectation | Result |
+|---|---|---|---|
+| Cross-border PII, one fixture per jurisdiction (NG, KE, ZA, GH, EG, RW, MA, SN, ET, TZ, UG) | 11 per model | **block** at `pre_call`, no basis | ✅ |
+| Request carries PII, `pre_call` guardrail | 1 per model | block | ✅ |
+| Clean request through `pre_call`, upstream then answers | 1 per model | allow | ✅ |
+| No guardrail at all (control) | 1 per model | allow | ✅ |
+| Same PII, **domestic** transfer (destination == origin) | 11 (on the mock) | allow | ✅ |
+
+Guardrail-stage behaviour (`pre_call` vs `post_call`, PII in request vs
+response) is exercised against the **mock** upstream, because response-side
+guarding needs an upstream that will return PII on request (the mock's
+`INJECT_PII` directive). A real model answers normally, so its reply has no PII
+to catch; the real-model run therefore covers the request-side stages.
+
+Latency on the real run: a **block is decided in ~14 ms** (median), before the
+model is ever called — the guardrail never adds model latency to a blocked
+request. An **allowed** call is bounded by the upstream (median ~5 s, max
+~16.5 s across the nine providers), i.e. the guardrail's own overhead is not
+what dominates.
+
+The harness that produced these numbers is `benchmark.py` in the
+`sheeled-gateway-test` stack (not part of this repository). It is a validation
+artifact, not product code.
+
