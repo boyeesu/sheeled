@@ -71,7 +71,30 @@ It is a two-job pipeline:
    published, so users never resolve to a half-populated family. Re-running is
    idempotent: a platform package already at the version is skipped.
 
-### Required setup
+### Publish status
+
+`0.1.0` is published: the meta-package `sheeled` and the **`sheeled-darwin-arm64`**
+platform package (the only target buildable on the author's machine). The
+remaining four platform packages are published on the next `v*` tag by the CI
+matrix. Until then, `npm install sheeled` works on **macOS arm64** and reports a
+clear "platform package not installed" message elsewhere.
+
+### Note on 2FA and staged publishing
+
+Two things to expect on npm today, both observed during the first publish:
+
+- **2FA is enforced for publishing.** A granular token with *Bypass two-factor
+  authentication* enabled is needed for a non-interactive publish. npm is
+  **retiring 2FA-bypass tokens for direct publishing in January 2027** — the
+  token is automatically revoked then. CI should use **Trusted Publishing**
+  (OIDC) instead, which needs no token at all; wire that before the deadline.
+- **A placeholder version may appear.** A first publish through some npm
+  versions records a `0.0.0-stage` placeholder alongside the real version. It is
+  inert — `latest` points at the real version, so no consumer resolves it — but a
+  2FA-bypass token cannot unpublish it. Publish from a token that can, or ignore
+  it.
+
+## Required setup
 
 - An npm **automation token** with publish rights to the `sheeled` name, stored
   as the repository secret **`NPM_TOKEN`**.

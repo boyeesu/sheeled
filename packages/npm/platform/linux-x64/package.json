@@ -9,7 +9,8 @@
     "x64"
   ],
   "files": [
-    "bin/"
+    "bin/*",
+    "!bin/.gitkeep"
   ],
   "engines": {
     "node": ">=18"
