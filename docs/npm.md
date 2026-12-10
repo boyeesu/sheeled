@@ -39,9 +39,12 @@ distribution channel** — it does not reimplement any detection or policy logic
    prints a specific message and exits non-zero. It never falls back to
    `cargo build` and never downloads anything outside the npm registry.
 
-The Linux packages are built **statically against musl**, so the same artifact
-runs on glibc and on musl (Alpine) images. That is why there is no separate
-`-musl` package and no libc detection in the shim: one Linux binary covers both.
+The Linux binaries are built on native Linux runners and are **glibc**-linked.
+They run on any standard glibc distribution; they do **not** run on musl
+(Alpine) images, where a glibc-linked binary fails in the dynamic loader before
+`main`. There is no separate `-musl` package yet — that is a deliberate
+deferral (a musl target needs its own runner and toolchain), not an oversight.
+An Alpine deployment should use the container image or build from source.
 
 ## Versioning
 

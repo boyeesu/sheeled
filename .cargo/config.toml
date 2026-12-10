@@ -1,8 +1,13 @@
 # Sheeled cargo configuration.
 #
-# The build environment reaches the internet through an HTTP proxy. Cargo does
-# not read the shell's http_proxy for all operations, so we set it here too.
-# Remove or override this on a normal network.
-[http]
-proxy = "http://trendgate.interswitchng.com:8080"
-check-revoke = false
+# NOTE: no proxy is configured here on purpose. Cargo reads the standard
+# `http_proxy`/`https_proxy` environment variables for the operations that
+# honour them, and a proxy baked into a committed config file breaks every
+# other environment — CI runners, containers, other contributors — because the
+# proxy host is only reachable from one network. Configure it via the
+# environment instead:
+#
+#   export https_proxy=http://your-proxy:8080 http_proxy=http://your-proxy:8080
+#
+# (There is nothing else to set here today. This file exists to record that
+# decision, so the proxy is not re-added by accident.)

@@ -64,9 +64,13 @@ request and the response.
 | Linux | arm64 | `sheeled-linux-arm64` |
 | Windows | x64 | `sheeled-win32-x64` |
 
-The Linux binaries are built **statically (musl)**, so the same package runs on
-glibc and musl (Alpine) images. On an unsupported platform the launcher prints a
-clear message and exits non-zero; use Docker or build from source instead.
+The Linux binaries are built on native Linux runners and are **glibc**-linked.
+They run on any standard glibc distribution (Debian, Ubuntu, RHEL, and the
+official `node:*` images). They do **not** run on musl-based images such as
+Alpine — a glibc-linked binary fails in the dynamic loader there, before `main`.
+If you deploy on Alpine, use the container image (`ghcr.io/boyeesu/sheeled`)
+or build from source. On an unsupported platform the launcher prints a clear
+message and exits non-zero.
 
 ## How the platform packages work
 

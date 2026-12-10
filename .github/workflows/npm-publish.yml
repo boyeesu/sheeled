@@ -1,16 +1,22 @@
 name: Publish npm
 
-# Publishes the `sheeled` npm family (one meta-package + five platform packages)
-# when a v* tag is pushed, the same trigger as the binary/GHCR release.
+# Publishes the `sheeled` npm family: one meta-package plus one package per
+# OS/architecture, each carrying a prebuilt native binary. This is the
+# esbuild/Biome/swc shape — an npm user never needs a Rust toolchain.
 #
-# Setup required in the repository: an npm automation token in the
-# `NPM_TOKEN` secret with publish rights to the `sheeled` scope.
+# Triggered by a v* tag (the same trigger as the GitHub Release and GHCR image)
+# or manually. Re-running is idempotent: a platform package already at the
+# version is skipped, and the meta-package is published LAST so users never
+# resolve to a half-populated family.
 #
-# The family is published the way esbuild/Biome/swc do it:
-#   1. build one native binary per target,
-#   2. copy each into its platform package's bin/,
-#   3. publish the platform packages (skipping any already at this version),
-#   4. publish the meta-package LAST, so users never see a half-populated family.
+# Setup required: an npm automation token with publish rights to the `sheeled`
+# scope, stored as the repository secret `NPM_TOKEN`.
+#
+# Why native runners rather than cross-compilation: `aws-lc-sys` (via rustls)
+# builds C sources, and cross-compiling those to musl reliably needs extra
+# toolchain (cmake, nasm, a musl cross-linker) that is fragile in CI. Building
+# each target on a matching runner is the dependable path. Linux ships glibc;
+# a musl/Alpine variant can be added later as a second linux package.
 
 on:
   push:
@@ -22,15 +28,16 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    name: build ${{ matrix.pkg }}
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - target: x86_64-unknown-linux-musl
+          - target: x86_64-unknown-linux-gnu
             pkg: linux-x64
             runner: ubuntu-latest
-          - target: aarch64-unknown-linux-musl
+          - target: aarch64-unknown-linux-gnu
             pkg: linux-arm64
             runner: ubuntu-24.04-arm
           - target: x86_64-apple-darwin
@@ -42,36 +49,30 @@ jobs:
           - target: x86_64-pc-windows-msvc
             pkg: win32-x64
             runner: windows-latest
-    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
 
       - uses: Swatinem/rust-cache@v2
         with:
-          key: ${{ matrix.target }}
+          key: ${{ matrix.pkg }}
 
-      # musl targets need a static musl toolchain (Alpine-compatible binary).
-      - name: Install musl tools
-        if: contains(matrix.target, 'musl')
-        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      # Build for the host (== matrix.target on every runner above), so no
+      # cross toolchain is required.
+      - name: Build release binaries
+        run: cargo build --release --bin sheeled --bin sheeled-server
 
-      - name: Build
-        run: cargo build --release --target ${{ matrix.target }} --bin sheeled --bin sheeled-server
-
-      - name: Stage binaries
+      - name: Stage binaries into the platform package
         shell: bash
         run: |
           set -euo pipefail
           suffix=""
-          if [[ "${{ matrix.target }}" == *windows* ]]; then suffix=".exe"; fi
+          if [[ "${{ matrix.pkg }}" == win32-* ]]; then suffix=".exe"; fi
           out="packages/npm/platform/${{ matrix.pkg }}/bin"
           mkdir -p "$out"
-          cp "target/${{ matrix.target }}/release/sheeled${suffix}"        "$out/"
-          cp "target/${{ matrix.target }}/release/sheeled-server${suffix}" "$out/"
+          cp "target/release/sheeled${suffix}"        "$out/"
+          cp "target/release/sheeled-server${suffix}" "$out/"
           ls -la "$out"
 
       - uses: actions/upload-artifact@v4
@@ -81,6 +82,7 @@ jobs:
           if-no-files-found: error
 
   publish:
+    name: publish
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -91,12 +93,12 @@ jobs:
           node-version: "20"
           registry-url: "https://registry.npmjs.org"
 
-      - name: Download all platform binaries
+      - name: Download every platform's binaries
         uses: actions/download-artifact@v4
         with:
           path: /tmp/npm-artifacts
 
-      - name: Place binaries into platform packages
+      - name: Place binaries into the platform packages
         run: |
           set -euo pipefail
           for pkg in darwin-arm64 darwin-x64 linux-arm64 linux-x64 win32-x64; do
@@ -104,23 +106,23 @@ jobs:
             cp -v /tmp/npm-artifacts/npm-$pkg/* "packages/npm/platform/$pkg/bin/"
           done
 
-      # Sync every package.json version (and the optionalDependencies pins) to
-      # the tagged version read from Cargo.toml.
-      - name: Sync versions
+      # Align every package.json and its optionalDependencies pins to the tag.
+      - name: Sync versions to the workspace version
         run: node packages/npm/set-version.js
 
-      - name: Publish platform packages
+      - name: Publish platform packages (idempotent)
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
           for pkg in darwin-arm64 darwin-x64 linux-arm64 linux-x64 win32-x64; do
-            echo "== publishing sheeled-$pkg =="
+            echo "== sheeled-$pkg =="
             (cd "packages/npm/platform/$pkg" && npm publish --access public) || \
-              echo "   (already published at this version or skipped)"
+              echo "   (already at this version — skipped)"
           done
 
-      - name: Publish meta-package
+      # Last, so the family is complete before anything points at it.
+      - name: Publish the meta-package
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
