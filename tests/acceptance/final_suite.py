@@ -1,31 +1,47 @@
 #!/usr/bin/env python3
-"""Sheeled-on-LiteLLM final acceptance suite (50+ scenarios).
+"""Sheeled acceptance suite — the behavioural gate over the guardrail.
 
-A single, deliberately broad pass over the guardrail as it is exposed through a
-live LiteLLM gateway. Where `benchmark.py` covers the headline behaviour
-(one PII prompt per jurisdiction, the guard stages, latency), this suite is
-adversarial: it checks the *boundaries* — what must be blocked, what must be
-allowed, and what must not be mangled in either direction.
+A deliberately adversarial pass over Sheeled as it is exposed to real traffic:
+what must be blocked, what must be allowed, and what must not be mangled in
+either direction. Every group also carries near-misses that must *not* fire,
+because a detector that fires on everything would pass a suite of only positive
+cases.
 
 Scenario groups
 ---------------
-  1. Cross-border PII, one per jurisdiction          (~11)
-  2. The same PII, DOMESTIC — must be allowed        (~11)
-  3. Secrets and credentials, cross-border           (~12)
-  4. Cross-cutting PII (email/phone/card/name)       (~7)
-  5. Clean traffic and near-misses — must be allowed (~10)
-  6. Guard-stage behaviour (pre/post/both)           (~8)
-  7. Structured block contract (code/entities)       (~6)
+  1. Cross-border PII, one per jurisdiction            (11)
+  2. The same PII, DOMESTIC — must be allowed          (11)
+  3. Secrets and credentials, cross-border             (13)
+  4. Cross-cutting PII (email/phone/card/name)         (7)
+  5. Response-side guarding — PII the model returned   (4)
+  6. Clean traffic and near-misses — must be allowed   (10)
+  7. Guard-stage behaviour (LiteLLM surface only)      (1-8)
+  8. Structured block contract (code/entities)         (6-8)
 
-Assertions are on observable behaviour only: HTTP status, the block vocabulary,
-and the structured fields when the gateway forwards them. A check that cannot be
-evaluated (service down, unexpected error) is reported as FAIL, never as a pass.
+63 scenarios with `--surface direct` (the CI gate); a few more through LiteLLM,
+which can express guard-stage selection.
+
+Surfaces
+--------
+LiteLLM rewrites a guardrail failure into its own error and drops Sheeled's
+`code`, keeping only the human message, so through the gateway the suite asserts
+what the gateway does guarantee and cross-checks the message against the native
+surface — which is what makes a dropped code detectable rather than silent.
+Sheeled's own /v1 proxy carries the full contract. `--surface direct` selects it.
+
+Failures are never scored as passes
+-----------------------------------
+A check that cannot be evaluated (provider rate limit, connection reset, service
+down) is a no-verdict, not a guardrail failure. Such a scenario is retried on a
+longer backoff (`--repass`); if it still cannot get a verdict it is reported as
+an error. A transport failure must never be reported as either a pass or a
+guardrail defect.
 
 Usage
 -----
-    python3 final_suite.py --models mock
-    python3 final_suite.py --models gpt-4o-mini --repeats 1
-    python3 final_suite.py --json out.json
+    python3 final_suite.py --models mock --surface direct     # offline-ish
+    python3 final_suite.py --models gpt-4o-mini --pace 2.0    # real provider
+    python3 final_suite.py --json out.json --csv results.csv
 """
 
 from __future__ import annotations
