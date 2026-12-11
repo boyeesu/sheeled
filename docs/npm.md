@@ -154,15 +154,21 @@ publishing in January 2027**. That token had two further drawbacks observed
 here: a 2FA-bypass token **cannot unpublish or edit settings**, so it could do
 nothing but publish.
 
-Two gotchas if this is ever re-created:
+Three gotchas, all of which cost a failed release here:
 
-- The trust relationship lives on npmjs.com under each package's settings, and
-  is **not** verified when saved. It must name this repository and the exact
-  filename `npm-publish.yml`; every field is case-sensitive, and a mismatch only
-  shows up as an `ENEEDAUTH` failure at publish time.
-- npm requires **Node ≥ 22.14 and npm ≥ 11.5.1** for OIDC. The workflow pins
-  22.14 for that reason; a lower version silently has no OIDC support.
-- Because the repo and packages are public, npm attaches a **provenance
+- The trust relationship lives on npmjs.com under the package's settings, and is
+  **not** verified when saved. It must name this repository and the exact
+  filename `npm-publish.yml`; every field is case-sensitive.
+- npm requires **Node ≥ 22.14 AND npm ≥ 11.5.1**. Pinning Node alone is not
+  enough: Node 22.14 bundles npm 10.x, which has no OIDC support, and the
+  failure is a **bare `404 Not Found` on `PUT /sheeled`** — not an auth error,
+  because npm falls back to requesting anonymously. The workflow installs
+  `npm@^11.5.1` explicitly and asserts the version, so a future floor change
+  fails with a clear message instead of that 404.
+- A new connection must complete a real publish within **2 days** or it expires
+  and cannot be edited. Ours showed "Status: Pending validation" until the first
+  `v0.3.0` publish, then "Status: Valid".
+- Because the repo and package are public, npm attaches a **provenance
   attestation** automatically. No `--provenance` flag is needed.
 
 ### A placeholder version may appear
