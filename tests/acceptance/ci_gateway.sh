@@ -30,7 +30,8 @@ cleanup() {
 trap cleanup EXIT
 
 echo "== building sheeled-server =="
-cargo build -p sheeled-server --quiet
+# Build from the repo root regardless of where the caller invoked us.
+(cd "$ROOT" && cargo build -p sheeled-server --quiet)
 
 # --- A stub OpenAI-compatible provider ------------------------------------
 # Mirrors the mock used by the gateway test stack: it answers normally, and
