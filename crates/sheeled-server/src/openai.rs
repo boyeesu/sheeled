@@ -126,13 +126,22 @@ pub async fn chat_completions(
     };
 
     // 3. Guard the response on the way back.
+    //
+    // The same transfer context as the request must be carried here. A response
+    // is data leaving the provider for the caller, and the policy is
+    // transfer-based: evaluating it with no destination makes every response
+    // look domestic, so PII the model returns is silently allowed. That is the
+    // mirror image of the leak this proxy exists to stop — the request is
+    // guarded going out, and the reply must be guarded coming back.
     let resp_guard: GuardrailRequest = serde_json::from_value(json!({
         "input_type": "response",
         "texts": extract_completion_text(&payload),
         "request_data": {}
     }))
     .expect("constructed request is valid");
-    let resp_outcome = state.guardrail.evaluate(&resp_guard, None);
+    let resp_outcome = state
+        .guardrail
+        .evaluate_with_origin(&resp_guard, destination, origin);
 
     if resp_outcome.response.action == GuardrailAction::Blocked {
         return (
