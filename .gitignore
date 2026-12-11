@@ -36,3 +36,10 @@ deploy/helm/**/charts/*.tgz
 /packages/npm/platform/*/bin/*
 !/packages/npm/platform/*/bin/.gitkeep
 node_modules/
+
+# Acceptance-suite output. The CI gate writes results_ci.csv on every run; the
+# recorded results that *are* committed live in docs/validation/.
+/tests/acceptance/results_ci.csv
+/tests/acceptance/*.json
+# The real-provider run reads a gateway key from a local .env; never committed.
+/tests/acceptance/.env

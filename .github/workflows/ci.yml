@@ -79,6 +79,44 @@ jobs:
       - name: Test Guardrails AI validators
         run: python3 -m pytest integrations/guardrails-ai/tests -v
 
+  acceptance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # The acceptance suite is the behavioural gate: 63 scenarios covering
+      # per-jurisdiction detection, domestic-vs-cross-border policy, secret
+      # formats, cross-cutting PII, response-side guarding, and the near-misses
+      # that must NOT fire.
+      #
+      # It runs against a locally-built server and a stub upstream, so it needs
+      # no API key, no network and costs nothing — which is what makes it
+      # suitable for gating every push. The same scenarios are also run against
+      # real model providers as a release-time validation (see
+      # docs/validation/README.md); only the model behind them differs.
+      - name: Run the acceptance suite
+        run: bash tests/acceptance/ci_gateway.sh
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: acceptance-results
+          path: tests/acceptance/results_ci.csv
+          if-no-files-found: warn
+
   helm:
     runs-on: ubuntu-latest
     steps:
