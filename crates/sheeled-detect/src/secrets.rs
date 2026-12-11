@@ -24,8 +24,14 @@ use sheeled_core::EntityKind;
 
 /// OpenAI / Anthropic-style `sk-...` keys (sk-, sk-proj-, sk-ant-, sk-or-v1-).
 pub const API_KEY_SK: &str = r"\bsk-(?:proj-|ant-|or-v1-|live-|test-)?[A-Za-z0-9_\-]{16,}";
-/// Stripe-style `sk_live_` / `pk_live_` keys.
-pub const API_KEY_STRIPE: &str = r"\b[sp]k_(?:live|test)_[A-Za-z0-9]{16,}";
+/// Stripe API keys: `sk_`/`pk_` (full-access and publishable) and `rk_`
+/// (restricted). All are `{prefix}_{live|test}_{body}`.
+///
+/// `rk_` matters most here: Stripe's own guidance is that restricted keys are
+/// the type to give to an AI agent, so they are the likeliest Stripe credential
+/// to end up in a prompt. They are scoped, not harmless — Stripe says to treat
+/// them "with the same caution as secret API keys".
+pub const API_KEY_STRIPE: &str = r"\b[spr]k_(?:live|test)_[A-Za-z0-9]{16,}";
 /// GitHub tokens: ghp_, gho_, ghu_, ghs_, ghr_.
 pub const API_KEY_GITHUB: &str = r"\bgh[pousr]_[A-Za-z0-9]{36,}";
 /// GitLab personal access token.
@@ -135,6 +141,28 @@ mod tests {
         assert!(kinds("ghp_16C7e42F292c6912E7710c838347Ae178B4a").contains(&"API_KEY"));
         // Synthetic npm-shaped token (all zeros). NOT a real one.
         assert!(kinds("npm_000000000000000000000000000000000000").contains(&"API_KEY"));
+    }
+
+    #[test]
+    fn finds_all_stripe_key_prefixes() {
+        // Synthetic bodies — the prefix shape is what is under test.
+        let body = "A".repeat(24);
+        for prefix in [
+            "sk_live", "sk_test", "pk_live", "pk_test", "rk_live", "rk_test",
+        ] {
+            let key = format!("{prefix}_{body}");
+            assert!(
+                kinds(&key).contains(&"API_KEY"),
+                "{prefix}_ keys must be detected",
+            );
+        }
+    }
+
+    #[test]
+    fn stripe_rule_does_not_catch_unrelated_underscore_words() {
+        // Guards the widened `[spr]k_` alternation against matching prose.
+        assert!(kinds("the risk_live_stream is healthy").is_empty());
+        assert!(kinds("disk_test_harness ran").is_empty());
     }
 
     #[test]
