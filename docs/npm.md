@@ -88,7 +88,7 @@ The npm package version is kept in lockstep with the Cargo workspace version:
 
 ```sh
 node packages/npm/set-version.js          # reads [workspace.package] version
-node packages/npm/set-version.js 0.3.0    # or set explicitly
+node packages/npm/set-version.js 0.3.1    # or set explicitly
 ```
 
 There is only one package, so there are no inter-package pins to keep aligned —
@@ -114,23 +114,26 @@ publish, and there is no half-published family to reason about.
 
 ### Publish status
 
-`latest` is **0.2.1**, the single `sheeled` package.
+`latest` is **0.3.1**, the single `sheeled` package.
 
 | Version | What it is |
 |---|---|
 | `0.1.0` | first release; macOS arm64 only, and the POSIX binaries shipped non-executable |
 | `0.2.0` | all five platforms, as a family of six packages; binaries still non-executable |
-| `0.2.1` | **current** — the `chmod +x` fix, so the binaries actually run |
+| `0.2.1` | the `chmod +x` fix, so the binaries actually run |
+| `0.3.0` | **the single-package model**: one `sheeled`, all five platforms inside it |
+| `0.3.1` | **current** — guards the model's reply with the request's transfer context (a credential or PII the model returned could cross a border unguarded in `0.3.0` and earlier) |
 
 `0.1.0` and `0.2.0` install but fail with `EACCES` on macOS and Linux; use
-`0.2.1` or later. The registry has no way to republish a version, so the fix
-went out as a new one.
+`0.3.0` or later. Before `0.3.1`, `sheeled-server`'s OpenAI-compatible proxy
+evaluated responses with no destination, so a reply looked domestic and any PII
+or credential in it was allowed through. The CLI (`sheeled scan`, `redact`,
+`check`) was never affected — only the proxy. The registry has no way to
+republish a version, so each fix goes out as a new one.
 
-The **packaging model changed after 0.2.1**: earlier versions were a family of
-six packages, and the next release consolidates them into this one. The five
-`sheeled-<platform>` packages remain on the registry at their old versions
-(installing them directly does nothing useful) and can be deprecated once the
-single package is published.
+The **packaging model changed at 0.3.0**: earlier versions were a family of six
+`sheeled-<platform>` packages. Those five are deleted from the registry; the
+single package supersedes them.
 
 Two packaging traps are worth knowing, both hit during these releases and both
 now guarded in CI:
@@ -188,7 +191,7 @@ so no consumer resolves it. Current versions carry none.
 ```sh
 # 1. bump the workspace version in Cargo.toml, commit
 # 2. tag and push
-git tag v0.3.0 && git push origin v0.3.0
+git tag v0.3.1 && git push origin v0.3.1
 ```
 
 The tag triggers the binary release (GitHub Release + GHCR image) **and** the npm
@@ -226,7 +229,7 @@ chmod +x "$d"/sheeled "$d"/sheeled-server
 cd packages/npm && npm pack
 cd /tmp && rm -rf sim && mkdir sim && cd sim
 npm init -y >/dev/null
-npm install "/path/to/packages/npm/sheeled-0.2.1.tgz"
+npm install "/path/to/packages/npm/sheeled-0.3.1.tgz"
 npx --no-install sheeled scan "NIN 13478900989"
 ```
 

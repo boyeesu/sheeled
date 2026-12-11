@@ -1,6 +1,6 @@
 {
   "name": "sheeled",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "A guardrail for AI in Africa — detect African PII and leaked secrets, and enforce per-country data-protection and cross-border transfer rules in front of any AI gateway. Apache-2.0.",
   "bin": {
     "sheeled": "bin/sheeled.js",
