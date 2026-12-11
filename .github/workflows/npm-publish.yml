@@ -131,19 +131,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Node 22.14+ (and npm 11.5.1+) is required for OIDC trusted publishing;
-      # the previous Node 20 pin was below the floor. `package-manager-cache` is
-      # off deliberately in a release build.
+      # Node 22.14 is the floor for OIDC trusted publishing, and it is NOT
+      # sufficient on its own: that Node bundles npm 10.x, which has no OIDC
+      # support, so publishing fails with a confusing 404 (npm makes the request
+      # anonymously). npm >= 11.5.1 is required, and is installed explicitly
+      # below.
       - uses: actions/setup-node@v4
         with:
           node-version: "22.14"
           registry-url: "https://registry.npmjs.org"
-          package-manager-cache: false
 
-      - name: Confirm npm is new enough for trusted publishing
+      - name: Install an npm that supports trusted publishing
         run: |
           set -euo pipefail
+          npm install -g npm@^11.5.1
           echo "node $(node --version), npm $(npm --version)"
+
+      # Fail here, clearly, rather than at publish time with a bare 404.
+      - name: Verify npm is new enough for trusted publishing
+        run: |
+          set -euo pipefail
+          v=$(npm --version)
+          echo "npm $v"
+          major=${v%%.*}
+          minor=$(echo "$v" | cut -d. -f2)
+          if [ "$major" -lt 11 ] || { [ "$major" -eq 11 ] && [ "$minor" -lt 5 ]; }; then
+            echo "::error::npm $v is too old for trusted publishing (need >= 11.5.1)"
+            exit 1
+          fi
 
       - name: Download every platform's binaries
         uses: actions/download-artifact@v4
