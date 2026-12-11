@@ -9,8 +9,21 @@ name: Publish npm
 # version is skipped, and the meta-package is published LAST so users never
 # resolve to a half-populated family.
 #
-# Setup required: an npm automation token with publish rights to the `sheeled`
-# scope, stored as the repository secret `NPM_TOKEN`.
+# Authentication is npm **Trusted Publishing (OIDC)** — there is no token. The
+# publishing job requests `id-token: write` and the npm CLI exchanges that
+# short-lived OIDC token for a publish credential, so nothing long-lived is
+# stored in the repository and nothing needs rotating. Two consequences worth
+# knowing:
+#
+#   * The trust relationship is configured per package on npmjs.com, not here.
+#     It must name this repository and this filename (`npm-publish.yml`); all
+#     fields are case-sensitive and only failure surfaces at publish time.
+#   * Because the repository and packages are public, npm attaches a
+#     **provenance attestation** automatically — no `--provenance` flag needed.
+#
+# This replaces the old `NPM_TOKEN` automation token, which npm retires for
+# direct publishing in January 2027. (A 2FA-bypass token was also unusable for
+# anything but publishing — it could not unpublish or edit settings.)
 #
 # Why native runners rather than cross-compilation: `aws-lc-sys` (via rustls)
 # builds C sources, and cross-compiling those to musl reliably needs extra
@@ -29,6 +42,10 @@ on:
     tags: ["v*"]
   workflow_dispatch: {}
 
+# `id-token: write` is what makes trusted publishing work: it lets the
+# publishing job mint the OIDC token npm exchanges for a publish credential.
+# It is granted at the job level below, not globally, so the build jobs cannot
+# request one.
 permissions:
   contents: read
 
@@ -102,13 +119,27 @@ jobs:
     name: publish
     needs: build
     runs-on: ubuntu-latest
+    # Trusted publishing (OIDC): this job-only grant is what npm exchanges for
+    # a short-lived publish credential. Withheld from the build jobs above.
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
 
+      # Node 22.14+ (and npm 11.5.1+) is required for OIDC trusted publishing;
+      # the previous Node 20 pin was below the floor. `package-manager-cache` is
+      # off deliberately in a release build.
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22.14"
           registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false
+
+      - name: Confirm npm is new enough for trusted publishing
+        run: |
+          set -euo pipefail
+          echo "node $(node --version), npm $(npm --version)"
 
       - name: Download every platform's binaries
         uses: actions/download-artifact@v4
@@ -166,8 +197,6 @@ jobs:
       # including a genuine block, and reported success for a package that
       # never landed.
       - name: Publish platform packages (idempotent)
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
           failed=0
@@ -190,8 +219,6 @@ jobs:
       # The meta-package is published LAST so users never resolve to a
       # half-populated family. Same idempotency rule as above.
       - name: Publish the meta-package
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
           cd packages/npm

@@ -129,29 +129,41 @@ now guarded in CI:
   and then asserts mode `755`, failing the job otherwise.
 - **The Windows package must not be named `win32-x64`** (see above).
 
-### Note on 2FA and staged publishing
+### Authentication: Trusted Publishing (OIDC)
 
-Two things to expect on npm today:
+CI publishes with **npm Trusted Publishing**, not a token. The publishing job
+requests `id-token: write`; the npm CLI exchanges that short-lived OIDC token
+for a publish credential. There is no long-lived secret in the repository and
+nothing to rotate.
 
-- **2FA is enforced for publishing.** A granular token with *Bypass two-factor
-  authentication* enabled is needed for a non-interactive publish. npm is
-  **retiring 2FA-bypass tokens for direct publishing in January 2027** — the
-  token is automatically revoked then. CI should use **Trusted Publishing**
-  (OIDC) instead, which needs no token at all; wire that before the deadline.
-  Note that a 2FA-bypass token **cannot unpublish** either, so any cleanup of a
-  bad version needs an interactive session.
-- **A placeholder version may appear.** A first publish through some npm
-  versions records a `0.0.0-stage` placeholder alongside the real version. It is
-  inert — `latest` points at the real version, so no consumer resolves it — but a
-  2FA-bypass token cannot unpublish it. Publish from a token that can, or ignore
-  it.
+This replaced an `NPM_TOKEN` automation token, which npm **retires for direct
+publishing in January 2027**. That token had two further drawbacks observed
+here: a 2FA-bypass token **cannot unpublish or edit settings**, so it could do
+nothing but publish.
+
+Two gotchas if this is ever re-created:
+
+- The trust relationship lives on npmjs.com under each package's settings, and
+  is **not** verified when saved. It must name this repository and the exact
+  filename `npm-publish.yml`; every field is case-sensitive, and a mismatch only
+  shows up as an `ENEEDAUTH` failure at publish time.
+- npm requires **Node ≥ 22.14 and npm ≥ 11.5.1** for OIDC. The workflow pins
+  22.14 for that reason; a lower version silently has no OIDC support.
+- Because the repo and packages are public, npm attaches a **provenance
+  attestation** automatically. No `--provenance` flag is needed.
+
+### A placeholder version may appear
+
+A first publish through some npm versions records a `0.0.0-stage` placeholder
+alongside the real version. It is inert — `latest` points at the real version,
+so no consumer resolves it. Current versions carry none.
 
 ## Required setup
 
-- An npm **automation token** with publish rights to the `sheeled` name, stored
-  as the repository secret **`NPM_TOKEN`**.
-- The `sheeled` name (and the five `sheeled-*` names) unclaimed on the npm
-  registry. First publish claims them.
+- A **Trusted Publisher** configured on npmjs.com for each of the six packages,
+  naming this repository and `npm-publish.yml`.
+- The `sheeled` name (and the five `sheeled-*` names) claimed on the npm
+  registry.
 
 ### Releasing
 
