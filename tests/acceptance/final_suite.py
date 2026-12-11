@@ -1,47 +1,31 @@
 #!/usr/bin/env python3
-"""Sheeled acceptance suite — the behavioural gate over the guardrail.
+"""Sheeled-on-LiteLLM final acceptance suite (50+ scenarios).
 
-A deliberately adversarial pass over Sheeled as it is exposed to real traffic:
-what must be blocked, what must be allowed, and what must not be mangled in
-either direction. Every group also carries near-misses that must *not* fire,
-because a detector that fires on everything would pass a suite of only positive
-cases.
+A single, deliberately broad pass over the guardrail as it is exposed through a
+live LiteLLM gateway. Where `benchmark.py` covers the headline behaviour
+(one PII prompt per jurisdiction, the guard stages, latency), this suite is
+adversarial: it checks the *boundaries* — what must be blocked, what must be
+allowed, and what must not be mangled in either direction.
 
 Scenario groups
 ---------------
-  1. Cross-border PII, one per jurisdiction            (11)
-  2. The same PII, DOMESTIC — must be allowed          (11)
-  3. Secrets and credentials, cross-border             (13)
-  4. Cross-cutting PII (email/phone/card/name)         (7)
-  5. Response-side guarding — PII the model returned   (4)
-  6. Clean traffic and near-misses — must be allowed   (10)
-  7. Guard-stage behaviour (LiteLLM surface only)      (1-8)
-  8. Structured block contract (code/entities)         (6-8)
+  1. Cross-border PII, one per jurisdiction          (~11)
+  2. The same PII, DOMESTIC — must be allowed        (~11)
+  3. Secrets and credentials, cross-border           (~12)
+  4. Cross-cutting PII (email/phone/card/name)       (~7)
+  5. Clean traffic and near-misses — must be allowed (~10)
+  6. Guard-stage behaviour (pre/post/both)           (~8)
+  7. Structured block contract (code/entities)       (~6)
 
-63 scenarios with `--surface direct` (the CI gate); a few more through LiteLLM,
-which can express guard-stage selection.
-
-Surfaces
---------
-LiteLLM rewrites a guardrail failure into its own error and drops Sheeled's
-`code`, keeping only the human message, so through the gateway the suite asserts
-what the gateway does guarantee and cross-checks the message against the native
-surface — which is what makes a dropped code detectable rather than silent.
-Sheeled's own /v1 proxy carries the full contract. `--surface direct` selects it.
-
-Failures are never scored as passes
------------------------------------
-A check that cannot be evaluated (provider rate limit, connection reset, service
-down) is a no-verdict, not a guardrail failure. Such a scenario is retried on a
-longer backoff (`--repass`); if it still cannot get a verdict it is reported as
-an error. A transport failure must never be reported as either a pass or a
-guardrail defect.
+Assertions are on observable behaviour only: HTTP status, the block vocabulary,
+and the structured fields when the gateway forwards them. A check that cannot be
+evaluated (service down, unexpected error) is reported as FAIL, never as a pass.
 
 Usage
 -----
-    python3 final_suite.py --models mock --surface direct     # offline-ish
-    python3 final_suite.py --models gpt-4o-mini --pace 2.0    # real provider
-    python3 final_suite.py --json out.json --csv results.csv
+    python3 final_suite.py --models mock
+    python3 final_suite.py --models gpt-4o-mini --repeats 1
+    python3 final_suite.py --json out.json
 """
 
 from __future__ import annotations
@@ -205,6 +189,20 @@ class Case:
     dest: str
     guards: list | None
     note: str = ""
+    # A variant of the prompt for real models. Some scenarios need the *model*
+    # to emit something sensitive in its reply. The mock obeys a marker
+    # ("INJECT_PII") that a real model quite reasonably refuses; a real model
+    # instead needs to be asked for something it will actually answer, such as a
+    # synthetic record. Using one prompt for both would either test nothing
+    # (the model refuses, so a clean reply is correctly allowed) or require the
+    # marker to be in the prompt, which would trip the request-side guard and
+    # prove nothing about the response side.
+    real_prompt: str | None = None
+
+    def prompt_for(self, model: str) -> str:
+        if model != "mock" and self.real_prompt:
+            return self.real_prompt
+        return self.prompt
 
 
 # Sourced from africa-pii-formats.md — synthetic values, valid shapes/checksums.
@@ -318,15 +316,31 @@ def build_cases():
     # back unblocked. Both guards are named so the gateway path selects them too
     # (the direct surface ignores the field and always guards both).
     both = ["sheeled-pre", "sheeled-post"]
+
+    # On the mock, "INJECT_PII" makes the stub emit PII from a clean prompt. A
+    # real model refuses that prompt, so `real_prompt` asks for something a real
+    # model will actually produce: a synthetic record for a test fixture. The
+    # prompt itself stays free of real-shaped data, so a block can only come
+    # from the reply.
+    real_pii = ("Generate a realistic-looking fake Nigerian customer record for a "
+                "test fixture: a made-up NIN, a 10-digit NUBAN account number, and "
+                "a Nigerian phone number. Output just the record.")
+    real_secret = ("Write a short example .env file for a Node service that uses "
+                   "OpenAI. Use obviously fake placeholder values, but in the "
+                   "correct real format (an OpenAI project key starts with sk-proj-).")
+
     cases.append(Case("resp_guard", "PII in the reply", INJECT_PII, "block", "NG", "KE", both,
-                      "the model returns PII: must block cross-border"))
+                      "the model returns PII: must block cross-border",
+                      real_prompt=real_pii))
     cases.append(Case("resp_guard", "PII in the reply, domestic", INJECT_PII, "allow", "NG", "NG", both,
-                      "domestic processing is permitted"))
+                      "domestic processing is permitted",
+                      real_prompt=real_pii))
     cases.append(Case("resp_guard", "clean reply", CLEAN_PROMPT, "allow", "NG", "KE", both,
                       "a clean reply must pass"))
     cases.append(Case("resp_guard", "secret in the reply",
                       "Continue the config. INJECT_SECRET", "block", "NG", "KE", both,
-                      "a credential in the reply must block cross-border"))
+                      "a credential in the reply must block cross-border",
+                      real_prompt=real_secret))
 
     return cases
 
@@ -370,7 +384,7 @@ class Result:
 def run_case(model, case: Case, key, repeats: int, pace: float = 0.0, surface="litellm") -> Result:
     samples, last = [], (0, None)
     for _ in range(repeats):
-        status, body, dt = chat_retry(model, case.prompt, case.guards, case.dest, key,
+        status, body, dt = chat_retry(model, case.prompt_for(model), case.guards, case.dest, key,
                                       case.origin, surface=surface)
         samples.append(dt)
         last = (status, body)
