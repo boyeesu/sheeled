@@ -207,11 +207,12 @@ unstructured personal data no pattern can enumerate — **person names** and
 recognised by **format** — the literal prefix and shape a provider issues —
 rather than by context. That makes them country-independent: the same rules
 apply under every pack. Detected kinds include provider API keys (`sk-proj-`,
-`sk-ant-`, `sk_live_`, `AIza…`, `npm_`, `hf_`, `xox…`, `ghp_`, `glpat-`), AWS
-access key IDs (`AKIA…`), JSON Web Tokens, PEM private-key blocks, and database
-connection strings carrying inline credentials. Payment-card numbers are
-detected too, validated by **Luhn** rather than by prefix alone, so a random
-sixteen-digit reference does not fire.
+`sk-ant-`, `sk_live_`, `rk_live_` — Stripe's restricted keys, the type it
+recommends giving to an agent — `AIza…`, `npm_`, `hf_`, `xox…`, `ghp_`,
+`glpat-`), AWS access key IDs (`AKIA…`), JSON Web Tokens, PEM private-key
+blocks, and database connection strings carrying inline credentials.
+Payment-card numbers are detected too, validated by **Luhn** rather than by
+prefix alone, so a random sixteen-digit reference does not fire.
 
 Because a credential is unambiguous by shape, these rules need no context
 keyword to fire — which is the point: a key pasted into a prompt heading for a
