@@ -93,8 +93,8 @@ def scenarios_chart(rows, out: Path) -> None:
     body.append(f'<text x="24" y="38" font-size="19" font-weight="600" fill="{TEXT}">'
                 f'Sheeled acceptance suite — {passed}/{total} scenarios passed</text>')
     body.append(f'<text x="24" y="60" font-size="12.5" fill="{MUTED}">'
-                f'{len(rows)} checks = {len(groups)} scenario groups x {len(models)} models. '
-                f'Each cell is one group evaluated on one model.</text>')
+                f'{total} scenario runs across {len(groups)} groups and {len(models)} models. '
+                f'Each cell is one group on one model.</text>')
 
     # Column headers (models), rotated so long names fit.
     for j, m in enumerate(models):

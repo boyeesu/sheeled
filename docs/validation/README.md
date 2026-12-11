@@ -85,6 +85,26 @@ connection failed. A transport failure is not a guardrail failure, and the suite
 will not score one as such: a scenario with no reachable model is retried, and
 if it still cannot get a verdict it is reported as an error rather than a pass.
 
+### A stimulus that only exists on the mock
+
+Some scenarios need the *model* to emit something sensitive. The mock does that
+on command — a marker in the prompt makes the stub reply with canned PII — but a
+real model refuses such a prompt, and a refusing model returns a clean reply,
+which the guardrail correctly allows.
+
+A scenario asserting a block there would be asserting something its own prompt
+makes unreachable: it would pass nothing on the mock path and fail everywhere
+else, for a reason that has nothing to do with the guardrail. (It did exactly
+that: all nine providers "failed" the response-side group before the prompt was
+fixed, while the guardrail was behaving correctly on every one.)
+
+So a case can carry a second prompt for real models — one they will actually
+answer, such as a request to generate a synthetic customer record. The prompt
+stays free of real-shaped data, so a block can only have come from the reply. If
+you add a scenario that depends on the model's output, check it against a real
+provider before trusting it: on the mock alone it proves only that the mock
+obeys.
+
 ## Reading the results
 
 ![Scenario results by group and model](scenarios.svg)
