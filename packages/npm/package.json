@@ -1,7 +1,7 @@
 {
   "name": "sheeled",
-  "version": "0.2.1",
-  "description": "A guardrail for AI in Africa — detect African PII and enforce per-country data-protection and cross-border transfer rules in front of any AI gateway. Apache-2.0.",
+  "version": "0.3.0",
+  "description": "A guardrail for AI in Africa — detect African PII and leaked secrets, and enforce per-country data-protection and cross-border transfer rules in front of any AI gateway. Apache-2.0.",
   "bin": {
     "sheeled": "bin/sheeled.js",
     "sheeled-server": "bin/sheeled-server.js"
@@ -11,13 +11,6 @@
     "shim/",
     "README.md"
   ],
-  "optionalDependencies": {
-    "sheeled-darwin-arm64": "0.2.1",
-    "sheeled-darwin-x64": "0.2.1",
-    "sheeled-linux-arm64": "0.2.1",
-    "sheeled-linux-x64": "0.2.1",
-    "sheeled-windows-x64": "0.2.1"
-  },
   "engines": {
     "node": ">=18"
   },

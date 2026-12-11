@@ -257,7 +257,7 @@ See [`docs/architecture.md`](docs/architecture.md) for the full design and
 | [`docs/ner-and-content.md`](docs/ner-and-content.md) | NER backends, model numbers, content-safety lexicons |
 | [`docs/audit.md`](docs/audit.md) | Hash-chained, signed audit trail and offline verification |
 | [`docs/dataset.md`](docs/dataset.md) | Synthetic data generation and the regression corpus |
-| [`docs/npm.md`](docs/npm.md) | The npm platform-package family and release pipeline |
+| [`docs/npm.md`](docs/npm.md) | The npm package and release pipeline |
 | [`docs/integration/litellm.md`](docs/integration/litellm.md) | LiteLLM Generic Guardrail setup |
 | [`docs/integration/envoy-extproc.md`](docs/integration/envoy-extproc.md) | Envoy `ext_proc` deployment |
 | [`docs/compliance/disclaimer.md`](docs/compliance/disclaimer.md) | Scope, limits, and the not-legal-advice statement |

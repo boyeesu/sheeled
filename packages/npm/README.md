@@ -56,21 +56,19 @@ request and the response.
 
 ## Supported platforms
 
-| OS | Architecture | Package |
+| OS | Architecture | Binary in the package |
 |---|---|---|
-| macOS | arm64 (Apple silicon) | `sheeled-darwin-arm64` |
-| macOS | x64 (Intel) | `sheeled-darwin-x64` |
-| Linux | x64 | `sheeled-linux-x64` |
-| Linux | arm64 | `sheeled-linux-arm64` |
-| Windows | x64 | `sheeled-windows-x64` |
+| macOS | arm64 (Apple silicon) | `bin/darwin-arm64/` |
+| macOS | x64 (Intel) | `bin/darwin-x64/` |
+| Linux | x64 | `bin/linux-x64/` |
+| Linux | arm64 | `bin/linux-arm64/` |
+| Windows | x64 | `bin/windows-x64/` |
 
-> **Why `windows-x64` and not `win32-x64`?** npm's spam filter refuses to create
-> any new name pairing the `sheeled-` prefix with `win32` and `x64` together — it
-> reproduces on an empty `package.json` and never clears on retry, while
-> `sheeled-win32-…`, `sheeled-…-x64` and `sheeled-windows-x64` all publish
-> normally. So the package is named `sheeled-windows-x64`. Nothing else changes:
-> the manifest still declares `"os": ["win32"]`, and the launcher still keys off
-> Node's `win32-x64`.
+All five ship **in this one package**. The launcher picks the one matching your
+machine (`bin/sheeled.js` → `shim/platform.js`) and execs it, forwarding args,
+stdio and the exit code. The directory is named `windows-x64` rather than
+`win32-x64` for readability; the key it maps from is still Node's own
+`process.platform`, i.e. `win32-x64`.
 
 The Linux binaries are built on native Linux runners and are **glibc**-linked.
 They run on any standard glibc distribution (Debian, Ubuntu, RHEL, and the
@@ -80,16 +78,41 @@ If you deploy on Alpine, use the container image (`ghcr.io/boyeesu/sheeled`)
 or build from source. On an unsupported platform the launcher prints a clear
 message and exits non-zero.
 
-## How the platform packages work
+## Why one package, not one per platform
 
-`npm install sheeled` pulls in the platform packages as
-`optionalDependencies`; npm installs **only the one matching your `os`/`cpu`**
-and silently skips the rest. The `bin/sheeled.js` launcher resolves the
-installed package and execs its binary, forwarding args, stdio and the exit
-code. This is the same distribution shape as esbuild, Biome and swc.
+The conventional shape for a tool with a native binary (esbuild, Biome, swc) is
+a meta-package plus one package per platform, wired together with
+`optionalDependencies`, so npm installs only the matching one. **This package
+deliberately does not do that.** Everything ships in `sheeled` itself.
 
-If your install disabled optional dependencies (`--no-optional` / `--omit=optional`),
-the platform package is missing and the launcher tells you to reinstall.
+The trade:
+
+| | One package (this) | Meta + 5 platform packages |
+|---|---|---|
+| Download per install | **~26 MB** (all platforms) | ~5 MB (one platform) |
+| Packages to publish | **1** | 6 |
+| Trusted Publishers to configure | **1** | 6 |
+| Release moving parts | **1 publish step** | 5 builds + 6 publishes |
+
+So it costs every user roughly 21 MB of download to save the maintainer a
+one-time setup and a more complex release. That was chosen on purpose: one
+package is much harder to get wrong, and a half-published family (some platforms
+live, others missing) is not a failure mode that exists here.
+
+If per-platform downloads matter, reverting to the split is a contained change —
+`shim/platform.js` is the only file that needs to know the difference.
+
+## Broken installs
+
+Because the binary ships inside the package, the launcher can tell the failure
+modes apart and say which one happened:
+
+- **Unsupported platform** — lists what is supported and points at Docker.
+- **Binary missing** — an incomplete install; tells you to reinstall, and prints
+  the path it expected.
+- **Binary not executable** — should not happen (the published tarball sets mode
+  `755`), but names the `chmod +x` that fixes it rather than surfacing a bare
+  `EACCES`.
 
 ## License
 

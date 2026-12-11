@@ -1,0 +1,7 @@
+# The native binaries are copied in by CI before `npm publish`. They are large
+# and platform-specific, so they are not committed; the directories are kept in
+# git with a .gitkeep so the layout is visible.
+bin/*/sheeled
+bin/*/sheeled-server
+bin/*/sheeled.exe
+bin/*/sheeled-server.exe

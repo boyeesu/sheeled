@@ -1,32 +1,27 @@
 'use strict';
 
-// Maps Node's (platform, arch) to the npm platform package that carries the
-// native `sheeled` and `sheeled-server` binaries. Kept in one place so the
-// launcher and the docs cannot drift.
+// Maps this machine to the directory inside the package that carries the native
+// `sheeled` and `sheeled-server` binaries.
 //
-// The keys are Node's own `process.platform`-`process.arch` (so Windows is
-// `win32-x64`), while the values are npm package names. Windows is deliberately
-// NOT `sheeled-win32-x64`: npm's spam filter refuses to create any new package
-// name combining the `sheeled-` prefix with the tokens `win32` and `x64`
-// together — it reproduces on an empty package.json and never clears on retry,
-// while `sheeled-win32-x64…`-adjacent shapes (`sheeled-win32-…`,
-// `sheeled-…-x64`, `sheeled-windows-x64`) publish normally. The target is still
-// `win32`; only the published name changes.
+// Every platform's binaries ship in the one `sheeled` package, under
+// `bin/<platform>-<arch>/`. npm tarballs cannot contain files conditionally, so
+// this is how a single install ends up with only the binary it needs to run —
+// see the README for why that is preferable to several packages.
 //
-// Linux binaries are built on native Linux runners and are glibc-linked, so
-// they run on standard distributions but not on musl (Alpine) images. There is
-// no separate `-musl` package yet.
+// The keys are Node's own `process.platform`-`process.arch`, so Windows is
+// `win32-x64` even though the directory is named `windows-x64` for readability
+// (see the table).
 
 const TABLE = {
-  'darwin-arm64': 'sheeled-darwin-arm64',
-  'darwin-x64': 'sheeled-darwin-x64',
-  'linux-x64': 'sheeled-linux-x64',
-  'linux-arm64': 'sheeled-linux-arm64',
-  'win32-x64': 'sheeled-windows-x64',
+  'darwin-arm64': 'darwin-arm64',
+  'darwin-x64': 'darwin-x64',
+  'linux-x64': 'linux-x64',
+  'linux-arm64': 'linux-arm64',
+  'win32-x64': 'windows-x64',
 };
 
-/** The platform package for this machine, or null if unsupported. */
-function platformPackage() {
+/** The directory for this machine, or null if this platform has no binary. */
+function platformDir() {
   return TABLE[`${process.platform}-${process.arch}`] || null;
 }
 
@@ -46,4 +41,4 @@ function exeSuffix() {
   return process.platform === 'win32' ? '.exe' : '';
 }
 
-module.exports = { platformPackage, supported, exeSuffix };
+module.exports = { platformDir, supported, exeSuffix };

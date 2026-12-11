@@ -1,13 +1,18 @@
 name: Publish npm
 
-# Publishes the `sheeled` npm family: one meta-package plus one package per
-# OS/architecture, each carrying a prebuilt native binary. This is the
-# esbuild/Biome/swc shape — an npm user never needs a Rust toolchain.
+# Publishes `sheeled` to npm: ONE package carrying every platform's prebuilt
+# native binary under `bin/<platform>/`. An npm user never needs a Rust
+# toolchain.
+#
+# Why one package rather than the usual one-package-per-platform split: a single
+# package means a single Trusted Publisher to configure and a single publish
+# step, at the cost of every user downloading every platform's binary (~26 MB
+# compressed instead of ~5 MB). That trade was made deliberately — see
+# docs/npm.md for the numbers and the reasoning.
 #
 # Triggered by a v* tag (the same trigger as the GitHub Release and GHCR image)
-# or manually. Re-running is idempotent: a platform package already at the
-# version is skipped, and the meta-package is published LAST so users never
-# resolve to a half-populated family.
+# or manually. Re-running is idempotent: publishing a version already on the
+# registry is treated as success.
 #
 # Authentication is npm **Trusted Publishing (OIDC)** — there is no token. The
 # publishing job requests `id-token: write` and the npm CLI exchanges that
@@ -15,10 +20,10 @@ name: Publish npm
 # stored in the repository and nothing needs rotating. Two consequences worth
 # knowing:
 #
-#   * The trust relationship is configured per package on npmjs.com, not here.
-#     It must name this repository and this filename (`npm-publish.yml`); all
-#     fields are case-sensitive and only failure surfaces at publish time.
-#   * Because the repository and packages are public, npm attaches a
+#   * The trust relationship is configured on npmjs.com, not here. It must name
+#     this repository and this filename (`npm-publish.yml`); all fields are
+#     case-sensitive and only failure surfaces at publish time.
+#   * Because the repository and package are public, npm attaches a
 #     **provenance attestation** automatically — no `--provenance` flag needed.
 #
 # This replaces the old `NPM_TOKEN` automation token, which npm retires for
@@ -29,7 +34,7 @@ name: Publish npm
 # builds C sources, and cross-compiling those to musl reliably needs extra
 # toolchain (cmake, nasm, a musl cross-linker) that is fragile in CI. Building
 # each target on a matching runner is the dependable path. Linux ships glibc;
-# a musl/Alpine variant can be added later as a second linux package.
+# a musl/Alpine variant can be added later as a second linux binary.
 #
 # Runner capacity is the fragile part, not the build. GitHub retires macOS
 # images on a schedule and a job pinned to a retired label queues forever rather
@@ -51,7 +56,7 @@ permissions:
 
 jobs:
   build:
-    name: build ${{ matrix.pkg }}
+    name: build ${{ matrix.dir }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -59,10 +64,10 @@ jobs:
       matrix:
         include:
           - target: x86_64-unknown-linux-gnu
-            pkg: linux-x64
+            dir: linux-x64
             runner: ubuntu-latest
           - target: aarch64-unknown-linux-gnu
-            pkg: linux-arm64
+            dir: linux-arm64
             runner: ubuntu-24.04-arm
           # Intel macOS. `macos-13` was retired on 2025-12-04 and jobs pinned to
           # it never provision — they queue indefinitely. `macos-15-intel` is
@@ -70,15 +75,15 @@ jobs:
           # slated for retirement in Autumn 2027, after which Intel macOS users
           # build from source or run the arm64 binary under Rosetta).
           - target: x86_64-apple-darwin
-            pkg: darwin-x64
+            dir: darwin-x64
             runner: macos-15-intel
           # `macos-latest` is the public arm64 image. Pin the major version
           # instead of `-latest` when macOS 14 support ends (2026-11-02).
           - target: aarch64-apple-darwin
-            pkg: darwin-arm64
+            dir: darwin-arm64
             runner: macos-latest
           - target: x86_64-pc-windows-msvc
-            pkg: windows-x64
+            dir: windows-x64
             runner: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -87,23 +92,22 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          key: ${{ matrix.pkg }}
+          key: ${{ matrix.dir }}
 
       # Build for the host (== matrix.target on every runner above), so no
       # cross toolchain is required.
       - name: Build release binaries
         run: cargo build --release --bin sheeled --bin sheeled-server
 
-      - name: Stage binaries into the platform package
+      - name: Stage binaries into the package
         shell: bash
         run: |
           set -euo pipefail
           suffix=""
-          # Keyed on the Rust target, not the package name: the Windows package
-          # is named `windows-x64` (npm's spam filter refuses the `win32-x64`
-          # shape) but the target is still the msvc one.
+          # Keyed on the Rust target, not the directory name: the Windows
+          # directory is `windows-x64` for readability, but the target is msvc.
           if [[ "${{ matrix.target }}" == *windows* ]]; then suffix=".exe"; fi
-          out="packages/npm/platform/${{ matrix.pkg }}/bin"
+          out="packages/npm/bin/${{ matrix.dir }}"
           mkdir -p "$out"
           cp "target/release/sheeled${suffix}"        "$out/"
           cp "target/release/sheeled-server${suffix}" "$out/"
@@ -111,8 +115,8 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: npm-${{ matrix.pkg }}
-          path: packages/npm/platform/${{ matrix.pkg }}/bin/*
+          name: npm-${{ matrix.dir }}
+          path: packages/npm/bin/${{ matrix.dir }}/*
           if-no-files-found: error
 
   publish:
@@ -146,19 +150,21 @@ jobs:
         with:
           path: /tmp/npm-artifacts
 
-      - name: Place binaries into the platform packages
+      - name: Place binaries into the package
         run: |
           set -euo pipefail
-          # A platform whose build leg failed has no artifact here; publish the
-          # rest rather than failing the whole family. The meta-package simply
-          # will not list an optionalDependency it has no binary for.
-          for pkg in darwin-arm64 darwin-x64 linux-arm64 linux-x64 windows-x64; do
-            if [ -d "/tmp/npm-artifacts/npm-$pkg" ]; then
-              mkdir -p "packages/npm/platform/$pkg/bin"
-              cp -v /tmp/npm-artifacts/npm-$pkg/* "packages/npm/platform/$pkg/bin/"
+          # Every platform's binaries go into the ONE package, under
+          # bin/<platform>/. A build leg that failed has no artifact, so its
+          # directory is removed and it is simply absent from this release —
+          # the launcher reports a missing binary clearly rather than the whole
+          # install failing.
+          for d in darwin-arm64 darwin-x64 linux-arm64 linux-x64 windows-x64; do
+            if [ -d "/tmp/npm-artifacts/npm-$d" ]; then
+              mkdir -p "packages/npm/bin/$d"
+              cp -v /tmp/npm-artifacts/npm-$d/* "packages/npm/bin/$d/"
             else
-              echo "!! no artifact for $pkg — dropping it from this release"
-              rm -rf "packages/npm/platform/$pkg"
+              echo "!! no artifact for $d — omitted from this release"
+              rm -rf "packages/npm/bin/$d"
             fi
           done
 
@@ -170,55 +176,31 @@ jobs:
       - name: Make the POSIX binaries executable
         run: |
           set -euo pipefail
-          chmod +x packages/npm/platform/*/bin/sheeled \
-                   packages/npm/platform/*/bin/sheeled-server 2>/dev/null || true
+          chmod +x packages/npm/bin/*/sheeled \
+                   packages/npm/bin/*/sheeled-server 2>/dev/null || true
 
-      - name: Verify the tarballs carry the executable bit
+      - name: Verify the binaries are executable
         run: |
           set -euo pipefail
-          for pkg in darwin-arm64 darwin-x64 linux-arm64 linux-x64; do
-            [ -d "packages/npm/platform/$pkg" ] || continue
-            mode=$(stat -c '%a' "packages/npm/platform/$pkg/bin/sheeled")
-            echo "sheeled-$pkg bin/sheeled mode: $mode"
+          for d in darwin-arm64 darwin-x64 linux-arm64 linux-x64; do
+            [ -d "packages/npm/bin/$d" ] || continue
+            mode=$(stat -c '%a' "packages/npm/bin/$d/sheeled")
+            echo "bin/$d/sheeled mode: $mode"
             if [ "$mode" != "755" ]; then
-              echo "::error::sheeled-$pkg/bin/sheeled is not executable ($mode)"
+              echo "::error::bin/$d/sheeled is not executable ($mode)"
               exit 1
             fi
           done
 
-      # Align every package.json and its optionalDependencies pins to the tag.
-      - name: Sync versions to the workspace version
+      - name: Sync the package version to the workspace version
         run: node packages/npm/set-version.js
 
-      # Publish each platform package, tolerating only the one benign failure:
-      # the version is already on the registry (a re-run). Anything else — a
-      # spam-detection 403, an auth failure, a real rejection — must fail the
-      # job. The previous `|| echo "already published"` swallowed every error,
-      # including a genuine block, and reported success for a package that
-      # never landed.
-      - name: Publish platform packages (idempotent)
-        run: |
-          set -euo pipefail
-          failed=0
-          for pkg in darwin-arm64 darwin-x64 linux-arm64 linux-x64 windows-x64; do
-            [ -d "packages/npm/platform/$pkg" ] || continue
-            echo "== sheeled-$pkg =="
-            log=$(mktemp)
-            if (cd "packages/npm/platform/$pkg" && npm publish --access public) 2>&1 | tee "$log"; then
-              continue
-            fi
-            if grep -q "You cannot publish over the previously published versions" "$log"; then
-              echo "   -> already at this version, skipping"
-            else
-              echo "   -> FAILED to publish sheeled-$pkg (see above)"
-              failed=1
-            fi
-          done
-          exit "$failed"
-
-      # The meta-package is published LAST so users never resolve to a
-      # half-populated family. Same idempotency rule as above.
-      - name: Publish the meta-package
+      # One package, so one publish. Only the one benign failure is tolerated:
+      # this version is already on the registry (a re-run). Anything else — an
+      # auth failure, a spam-detection 403, a real rejection — fails the job.
+      # A blanket `|| echo "already published"` previously swallowed every
+      # error and reported success for a package that never landed.
+      - name: Publish
         run: |
           set -euo pipefail
           cd packages/npm
