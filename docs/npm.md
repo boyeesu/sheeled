@@ -131,6 +131,14 @@ or credential in it was allowed through. The CLI (`sheeled scan`, `redact`,
 `check`) was never affected — only the proxy. The registry has no way to
 republish a version, so each fix goes out as a new one.
 
+The difference is directly observable, against a stub upstream that returns PII
+in its reply, with `--origin NG --destination KE`:
+
+| Version | A reply containing `Customer NIN 13478900989, account 0123456785.` |
+|---|---|
+| `0.3.0` | **allowed** — the string is returned to the caller |
+| `0.3.1` | **blocked** — `SHEELED_NO_LAWFUL_BASIS`, entities `NG_NIN`, `NG_NUBAN` |
+
 The **packaging model changed at 0.3.0**: earlier versions were a family of six
 `sheeled-<platform>` packages. Those five are deleted from the registry; the
 single package supersedes them.
