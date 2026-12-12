@@ -121,6 +121,7 @@ sheeled-server --bind 0.0.0.0:8081 --origin NG
 - [Country coverage](#country-coverage)
 - [Content safety](#content-safety)
 - [Documents & identifiers detected](#documents--identifiers-detected)
+- [Validation](#validation)
 - [Architecture & layout](#architecture--layout)
 - [Documentation](#documentation)
 - [Deployment](#deployment)
@@ -222,6 +223,29 @@ The measured model numbers, and the honest limits, are in
 [`docs/ner-and-content.md`](docs/ner-and-content.md) and
 [`training/README.md`](training/README.md).
 
+## Validation
+
+The repository ships an acceptance suite of **63 scenarios**, run against nine
+real model providers: **603/603 passed**, with no scenario scored as an error.
+The same scenarios run offline as a **CI gate** on every push — so "all passing"
+is enforced, not merely recorded.
+
+![Acceptance suite results by group and model](docs/validation/scenarios.svg)
+
+The suite covers cross-border and domestic PII per jurisdiction, secrets and
+credentials, cross-cutting unstructured data, **response-side** guarding (PII
+the model returns), the near-misses that must not false-positive, and the
+structure of a block. It is deliberately adversarial about *how* it fails:
+provider rate limits and connection resets are retried and reported as
+no-verdict, never scored as a guardrail failure.
+
+```sh
+bash tests/acceptance/ci_gateway.sh          # the offline gate: no key, no cost
+```
+
+Full method, the per-group breakdown, the latency chart, and the recorded CSVs
+are in [`docs/validation/`](docs/validation/README.md).
+
 ## Architecture & layout
 
 Policy lives in **embedded Rego** (via `regorus`), not in Rust `if` statements,
@@ -259,6 +283,7 @@ See [`docs/architecture.md`](docs/architecture.md) for the full design and
 | [`docs/audit.md`](docs/audit.md) | Hash-chained, signed audit trail and offline verification |
 | [`docs/dataset.md`](docs/dataset.md) | Synthetic data generation and the regression corpus |
 | [`docs/npm.md`](docs/npm.md) | The npm package and release pipeline |
+| [`docs/validation/README.md`](docs/validation/README.md) | The acceptance suite, what it asserts, and the recorded results |
 | [`docs/integration/litellm.md`](docs/integration/litellm.md) | LiteLLM Generic Guardrail setup |
 | [`docs/integration/envoy-extproc.md`](docs/integration/envoy-extproc.md) | Envoy `ext_proc` deployment |
 | [`docs/compliance/disclaimer.md`](docs/compliance/disclaimer.md) | Scope, limits, and the not-legal-advice statement |
