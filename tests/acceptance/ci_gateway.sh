@@ -83,6 +83,24 @@ echo "== starting the stub provider on :$UPSTREAM_PORT =="
 PORT="$UPSTREAM_PORT" "$PYTHON" "$WORK/mock_upstream.py" &
 UPSTREAM_PID=$!
 
+# Wait for the stub before starting the guardrail. A guardrail that is up while
+# its upstream is not answers 502, which looks exactly like a guardrail fault —
+# and a start-up race on a slower machine would then be read as a failed check.
+# Wait for the thing first, then test it.
+for _ in $(seq 1 60); do
+  if curl -sf -m 2 -o /dev/null "http://127.0.0.1:$UPSTREAM_PORT/v1/chat/completions" \
+       -X POST -H 'content-type: application/json' \
+       -d '{"model":"mock","messages":[{"role":"user","content":"ready?"}]}' 2>/dev/null; then
+    break
+  fi
+  sleep 0.5
+done
+# The stub answers any POST with 200; if it never did, it is not going to.
+curl -sf -m 2 -o /dev/null "http://127.0.0.1:$UPSTREAM_PORT/v1/chat/completions" \
+  -X POST -H 'content-type: application/json' \
+  -d '{"model":"mock","messages":[{"role":"user","content":"ready?"}]}' 2>/dev/null \
+  || { echo "the stub provider never became ready on :$UPSTREAM_PORT" >&2; exit 1; }
+
 echo "== starting sheeled-server on :$GUARD_PORT =="
 "$ROOT/target/debug/sheeled-server" \
   --bind "127.0.0.1:$GUARD_PORT" \
