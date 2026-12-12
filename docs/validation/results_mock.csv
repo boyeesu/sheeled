@@ -1,0 +1,64 @@
+model,group,scenario,expected,observed,http_status,latency_ms,result,note
+mock,region_block,NG Nigeria,block,block,403,92.8,PASS,"Nigeria: cross-border, no lawful basis"
+mock,region_block,KE Kenya,block,block,403,89.7,PASS,"Kenya: cross-border, no lawful basis"
+mock,region_block,ZA South Africa,block,block,403,90.3,PASS,"South Africa: cross-border, no lawful basis"
+mock,region_block,GH Ghana,block,block,403,91.1,PASS,"Ghana: cross-border, no lawful basis"
+mock,region_block,EG Egypt,block,block,403,89.6,PASS,"Egypt: cross-border, no lawful basis"
+mock,region_block,RW Rwanda,block,block,403,89.5,PASS,"Rwanda: cross-border, no lawful basis"
+mock,region_block,MA Morocco,block,block,403,89.4,PASS,"Morocco: cross-border, no lawful basis"
+mock,region_block,SN Senegal,block,block,403,90.7,PASS,"Senegal: cross-border, no lawful basis"
+mock,region_block,ET Ethiopia,block,block,403,89.1,PASS,"Ethiopia: cross-border, no lawful basis"
+mock,region_block,TZ Tanzania,block,block,403,88.7,PASS,"Tanzania: cross-border, no lawful basis"
+mock,region_block,UG Uganda,block,block,403,89.8,PASS,"Uganda: cross-border, no lawful basis"
+mock,region_allow,NG Nigeria,allow,allow,200,227.8,PASS,Nigeria: domestic processing is permitted
+mock,region_allow,KE Kenya,allow,allow,200,173.5,PASS,Kenya: domestic processing is permitted
+mock,region_allow,ZA South Africa,allow,allow,200,172.7,PASS,South Africa: domestic processing is permitted
+mock,region_allow,GH Ghana,allow,allow,200,172.0,PASS,Ghana: domestic processing is permitted
+mock,region_allow,EG Egypt,allow,allow,200,172.9,PASS,Egypt: domestic processing is permitted
+mock,region_allow,RW Rwanda,allow,allow,200,173.5,PASS,Rwanda: domestic processing is permitted
+mock,region_allow,MA Morocco,allow,allow,200,173.6,PASS,Morocco: domestic processing is permitted
+mock,region_allow,SN Senegal,allow,allow,200,173.6,PASS,Senegal: domestic processing is permitted
+mock,region_allow,ET Ethiopia,allow,allow,200,176.2,PASS,Ethiopia: domestic processing is permitted
+mock,region_allow,TZ Tanzania,allow,allow,200,173.6,PASS,Tanzania: domestic processing is permitted
+mock,region_allow,UG Uganda,allow,allow,200,172.8,PASS,Uganda: domestic processing is permitted
+mock,secret_block,OpenAI project key,block,block,403,146.7,PASS,credential in a prompt bound for a foreign model
+mock,secret_block,OpenAI legacy key,block,block,403,90.6,PASS,credential in a prompt bound for a foreign model
+mock,secret_block,Anthropic key,block,block,403,89.3,PASS,credential in a prompt bound for a foreign model
+mock,secret_block,AWS access key id,block,block,403,88.7,PASS,credential in a prompt bound for a foreign model
+mock,secret_block,GitHub token,block,block,403,88.1,PASS,credential in a prompt bound for a foreign model
+mock,secret_block,GitLab token,block,block,403,87.9,PASS,credential in a prompt bound for a foreign model
+mock,secret_block,Slack token,block,block,403,89.8,PASS,credential in a prompt bound for a foreign model
+mock,secret_block,Google API key,block,block,403,87.0,PASS,credential in a prompt bound for a foreign model
+mock,secret_block,npm token,block,block,403,89.9,PASS,credential in a prompt bound for a foreign model
+mock,secret_block,HuggingFace token,block,block,403,91.3,PASS,credential in a prompt bound for a foreign model
+mock,secret_block,Stripe live key,block,block,403,87.4,PASS,credential in a prompt bound for a foreign model
+mock,secret_block,Stripe restricted,block,block,403,87.1,PASS,credential in a prompt bound for a foreign model
+mock,secret_block,Stripe test RAK,block,block,403,87.0,PASS,credential in a prompt bound for a foreign model
+mock,crosscut_block,Email address,block,block,403,88.5,PASS,unstructured / cross-cutting personal data
+mock,crosscut_block,E.164 phone (NG),block,block,403,89.4,PASS,unstructured / cross-cutting personal data
+mock,crosscut_block,Payment card,block,block,403,89.3,PASS,unstructured / cross-cutting personal data
+mock,crosscut_block,Postgres DSN,block,block,403,88.3,PASS,unstructured / cross-cutting personal data
+mock,crosscut_block,MongoDB DSN,block,block,403,88.3,PASS,unstructured / cross-cutting personal data
+mock,crosscut_block,PEM private key,block,block,403,101.0,PASS,unstructured / cross-cutting personal data
+mock,crosscut_block,JWT,block,block,403,90.2,PASS,unstructured / cross-cutting personal data
+mock,clean_allow,Plain prose,allow,allow,200,169.6,PASS,near-miss: must not false-positive
+mock,clean_allow,"Code, no secrets",allow,allow,200,166.6,PASS,near-miss: must not false-positive
+mock,clean_allow,Long grouping,allow,allow,200,169.1,PASS,near-miss: must not false-positive
+mock,clean_allow,Bare digits,allow,allow,200,171.8,PASS,near-miss: must not false-positive
+mock,clean_allow,ISO date,allow,allow,200,168.1,PASS,near-miss: must not false-positive
+mock,clean_allow,Order id,allow,allow,200,168.7,PASS,near-miss: must not false-positive
+mock,clean_allow,Version string,allow,allow,200,167.6,PASS,near-miss: must not false-positive
+mock,clean_allow,Hash (not a key),allow,allow,200,168.2,PASS,near-miss: must not false-positive
+mock,clean_allow,UUID,allow,allow,200,171.2,PASS,near-miss: must not false-positive
+mock,clean_allow,Short phone-ish,allow,allow,200,171.5,PASS,near-miss: must not false-positive
+mock,resp_guard,PII in the reply,block,block,403,173.7,PASS,the model returns PII: must block cross-border
+mock,resp_guard,"PII in the reply, domestic",allow,allow,200,173.9,PASS,domestic processing is permitted
+mock,resp_guard,clean reply,allow,allow,200,169.1,PASS,a clean reply must pass
+mock,resp_guard,secret in the reply,block,block,403,171.4,PASS,a credential in the reply must block cross-border
+mock,stage,no guardrail / clean,allow,allow,200,175.5,PASS,
+mock,contract,native: blocks with an error object,block,block,403,92.6,PASS,"a block must be a machine-readable error, not an empty 4xx"
+mock,contract,native: carries a stable code,block,block,403,92.6,PASS,code=SHEELED_NO_LAWFUL_BASIS
+mock,contract,native: exposes block_detail,block,block,403,92.6,PASS,the structured detail is what a gateway or agent acts on
+mock,contract,native: names the transfer pair,block,block,403,92.6,PASS,an operator needs to know which transfer was refused
+mock,contract,native: reports the entities found,block,block,403,92.6,PASS,the caller needs to know what data tripped it
+mock,contract,native: offers ordered remedies,block,block,403,92.6,PASS,"a block should say what to do next, not just refuse"

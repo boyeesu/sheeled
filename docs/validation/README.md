@@ -107,15 +107,23 @@ obeys.
 
 ## Reading the results
 
+**603/603 passed** — 67 scenarios on each of nine providers: `gpt-4o-mini`,
+`claude-haiku`, `gemini-flash`, `llama-3.3-70b`, `deepseek-chat`,
+`qwen-2.5-72b`, `mistral-small`, `gpt-4.1-mini` and `claude-sonnet`. No scenario
+returned an error verdict, and one transport retry was needed across the run.
+
 ![Scenario results by group and model](scenarios.svg)
 
 ![Latency](latency.svg)
 
 The latency chart is split deliberately. A **blocked** call never reaches the
-model: the guard decides locally and the call returns in milliseconds. An
-**allowed** call is bounded by the provider — the model's own time dominates,
-and the guardrail's share is the difference between the two bars, not the height
-of the second one.
+model: the guard decides locally, and the median block is **17 ms** against a
+provider whose median allow is **2.2 s** (p95 ~9.7 s). The guardrail's cost on
+the allow path is the difference between the two bars, not the height of the
+second one — what you are looking at there is the model's own time.
+
+Recorded as `results_real.csv` (the nine-provider run above) and
+`results_mock.csv` (the offline gate). Both are the raw CSV the suite writes.
 
 ## Regenerating the charts
 
