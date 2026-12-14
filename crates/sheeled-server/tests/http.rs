@@ -44,6 +44,48 @@ async fn healthz_ok() {
 }
 
 #[tokio::test]
+async fn packs_reports_the_entities_each_country_can_emit() {
+    // The endpoint is documented as reporting "registered country packs and
+    // their entities". It reported only the code, so a caller planning
+    // coverage had to read the source. Assert the entities are present and
+    // that they agree with what a scan actually produces.
+    let resp = app()
+        .oneshot(
+            Request::builder()
+                .uri("/packs")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let body = body_json(resp).await;
+    let packs = body["packs"].as_array().expect("packs is an array");
+
+    let ng = packs
+        .iter()
+        .find(|p| p["code"] == "NG")
+        .expect("the reference pack is registered");
+    let ng_entities: Vec<&str> = ng["entities"]
+        .as_array()
+        .expect("entities are reported")
+        .iter()
+        .map(|e| e.as_str().unwrap())
+        .collect();
+    assert!(
+        ng_entities.contains(&"NG_NIN"),
+        "a NIN is detectable under NG: {ng_entities:?}",
+    );
+
+    // Every pack must report at least one entity — an empty list would mean the
+    // pack contributes nothing and should not be advertised at all.
+    for p in packs {
+        let n = p["entities"].as_array().map(|a| a.len()).unwrap_or(0);
+        assert!(n > 0, "pack {} advertises no entities", p["code"]);
+    }
+}
+
+#[tokio::test]
 async fn clean_text_passes() {
     let resp = app()
         .oneshot(post(

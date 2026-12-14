@@ -141,11 +141,12 @@ pub async fn healthz() -> impl IntoResponse {
 pub async fn packs(State(state): State<AppState>) -> impl IntoResponse {
     let packs: Vec<_> = state
         .engine
-        .jurisdictions()
+        .jurisdiction_entities()
         .into_iter()
-        .map(|j| {
+        .map(|(j, entities)| {
             json!({
                 "code": j.code(),
+                "entities": entities,
             })
         })
         .collect();

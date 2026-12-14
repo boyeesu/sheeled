@@ -249,6 +249,29 @@ impl Engine {
     pub fn jurisdictions(&self) -> Vec<Jurisdiction> {
         self.packs.iter().map(|p| p.pack.code()).collect()
     }
+
+    /// The entity kinds each loaded jurisdiction can emit, sorted by label.
+    ///
+    /// Derived from the packs' own detectors rather than a hand-maintained list,
+    /// so it cannot drift from what the engine actually recognises — announcing
+    /// an entity no detector emits is the kind of documentation bug a caller
+    /// only discovers by never receiving it.
+    pub fn jurisdiction_entities(&self) -> Vec<(Jurisdiction, Vec<String>)> {
+        self.packs
+            .iter()
+            .map(|p| {
+                let mut labels: Vec<String> = p
+                    .pack
+                    .detectors()
+                    .iter()
+                    .flat_map(|d| d.entities().iter().map(|e| e.label().to_string()))
+                    .collect();
+                labels.sort();
+                labels.dedup();
+                (p.pack.code(), labels)
+            })
+            .collect()
+    }
 }
 
 fn find_and_dedup(mut findings: Vec<Finding>) -> Vec<Finding> {

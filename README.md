@@ -167,7 +167,7 @@ data replaced, and `observe` reports the findings without acting.
 
 | Country | Law | Entities |
 |---|---|---|
-| **NG** | NDPA 2023 | NIN, BVN, TIN ×3, NUBAN, phone, Verve, AfriGo |
+| **NG** | NDPA 2023 | NIN, BVN, TIN ×3, NUBAN, phone, Verve card |
 | **KE** | DPA 2019 | national ID, KRA PIN, phone, M-Pesa (paybill, till) |
 | **ZA** | POPIA | 13-digit ID (Luhn), passport, SARS tax ref, phone |
 | **GH** | Act 843 | Ghana Card PIN, GRA TIN, phone |
@@ -181,6 +181,16 @@ Eleven packs in total. A pack is a country's **personal-data formats** — the
 regexes, checksums and anchoring rules that recognise its identifiers. Nothing
 about the law is encoded: identifying a NIN and deciding what may be done with it
 are separate problems, and Sheeled only does the first.
+
+The authoritative list for any build is `GET /packs`, which reports each pack's
+entity kinds from the detectors actually loaded:
+
+```sh
+curl -s localhost:8081/packs | jq -r '.packs[] | "\(.code): \(.entities | join(", "))"'
+# NG: NG_BVN, NG_NIN, NG_NUBAN, NG_PHONE, NG_TAX_ID_2026, NG_TIN_JTB, NG_TIN_NRS, NG_VERVE_CARD, PAYMENT_CARD
+# KE: KE_KRA_PIN, KE_MPESA_PAYBILL, KE_MPESA_TILL, KE_NATIONAL_ID, KE_PHONE
+# ...
+```
 
 ## Content safety
 
@@ -228,8 +238,8 @@ The measured model numbers, and the honest limits, are in
 
 The repository ships an acceptance suite of **51 scenarios**, run offline as a
 **CI gate** on every push — so "all passing" is enforced, not merely recorded.
-The same harness has also been exercised against nine real model providers,
-where the earlier, pre-refocus suite recorded **603/603** with no error verdict;
+The same harness has also been exercised against nine real model providers, where
+the recorded run passed **495/495** (55 scenarios on each) with no error verdict;
 [`docs/validation/`](docs/validation/README.md) describes what each recorded run
 covers.
 

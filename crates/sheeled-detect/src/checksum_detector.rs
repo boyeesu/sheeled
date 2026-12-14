@@ -37,6 +37,12 @@ pub struct ChecksumDetector {
 impl ChecksumDetector {
     pub fn new(schemes: Vec<CardScheme>, nuban_bank_codes: Vec<String>) -> Self {
         let mut entities = vec![EntityKind::PaymentCard];
+        // Declare the specific entity of every scheme this detector can match.
+        // A scheme like Verve carries its own entity (`NG_VERVE_CARD`) and the
+        // payment-card path emits it, so omitting it here made the detector
+        // under-report what it produces — `/packs` builds its list from these
+        // declarations and so advertised less than the engine detects.
+        entities.extend(schemes.iter().map(|s| s.entity));
         if !nuban_bank_codes.is_empty() {
             entities.push(EntityKind::NgNuban);
         }

@@ -62,16 +62,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // so the operator would be told redaction is on while every payload keeps
     // its personal data. Refuse to start rather than run a deployment whose
     // configuration and behaviour disagree.
-    if config.enforcement == sheeled_api::Enforcement::Redact
-        && config.mode == sheeled_redact::RedactMode::Report
-    {
-        return Err(
-            "--enforcement redact with --mode report is contradictory: report mode never \
-             rewrites, so nothing would be redacted. Use --mode mask|partial|remove|tokenize \
-             to redact, or --enforcement observe to detect without changing traffic."
-                .into(),
-        );
-    }
+    sheeled_api::evaluate::SheeledGuardrail::validate(config.mode, config.enforcement)?;
 
     let state = AppState::new(config)?;
 

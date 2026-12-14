@@ -48,6 +48,39 @@ impl SheeledGuardrail {
         }
     }
 
+    /// Whether this configuration can do what it says.
+    ///
+    /// `Redact` + [`RedactMode::Report`] is the one impossible pairing: report
+    /// mode never rewrites, so the guardrail would be labelled "redact" while
+    /// every payload kept its personal data. That is a fail-open, and it is
+    /// silent — the caller sees a 200 and no error, and forwards PII believing
+    /// it sanitised. Reject the pair at construction instead.
+    ///
+    /// Checked here, on the type every surface shares, rather than only at the
+    /// CLI flag parser: the server, the library embedder and any future surface
+    /// get the same guarantee. The CLI still reports it nicely at startup.
+    pub fn validate(mode: RedactMode, enforcement: Enforcement) -> Result<(), String> {
+        if enforcement == Enforcement::Redact && mode == RedactMode::Report {
+            return Err(
+                "--enforcement redact with --mode report is contradictory: report mode never \
+                 rewrites, so nothing would be redacted. Use --mode mask|partial|remove|tokenize \
+                 to redact, or --enforcement observe to detect without changing traffic."
+                    .to_string(),
+            );
+        }
+        Ok(())
+    }
+
+    /// A guardrail that refuses to be built in a self-contradictory state.
+    pub fn try_new(
+        engine: Engine,
+        mode: RedactMode,
+        enforcement: Enforcement,
+    ) -> Result<Self, String> {
+        Self::validate(mode, enforcement)?;
+        Ok(Self::new(engine, mode, enforcement))
+    }
+
     /// A default guardrail: masking redaction, blocking enforcement.
     pub fn with_engine_config(config: EngineConfig) -> Result<Self, String> {
         Ok(Self::new(
@@ -325,6 +358,84 @@ mod tests {
             !out.findings.is_empty(),
             "the finding must still be reported"
         );
+    }
+
+    #[test]
+    fn the_contradictory_pairing_is_refused_at_construction() {
+        // `redact` promises rewriting; `report` promises not to. Every surface
+        // shares this guardrail, so the check lives on the type rather than
+        // only on the server's flag parser.
+        let err = SheeledGuardrail::validate(RedactMode::Report, Enforcement::Redact)
+            .expect_err("redact + report cannot both be honoured");
+        assert!(err.contains("contradictory"), "{err}");
+
+        // And the fallible constructor enforces the same rule.
+        assert!(
+            SheeledGuardrail::try_new(
+                Engine::new(EngineConfig::default()),
+                RedactMode::Report,
+                Enforcement::Redact,
+            )
+            .is_err(),
+            "try_new must reject the pairing too",
+        );
+    }
+
+    #[test]
+    fn every_other_pairing_is_allowed() {
+        // Only the one impossible combination is rejected: report mode is a
+        // legitimate choice under `block` (block the payload, report why) and
+        // under `observe` (detect-only), and `redact` is fine with every mode
+        // that actually rewrites.
+        for mode in [
+            RedactMode::Mask,
+            RedactMode::Partial,
+            RedactMode::Remove,
+            RedactMode::Tokenize,
+            RedactMode::Report,
+        ] {
+            for enforcement in [Enforcement::Block, Enforcement::Observe] {
+                SheeledGuardrail::validate(mode, enforcement)
+                    .unwrap_or_else(|e| panic!("{enforcement:?} + {mode:?} is valid: {e}"));
+            }
+            if mode != RedactMode::Report {
+                SheeledGuardrail::validate(mode, Enforcement::Redact)
+                    .unwrap_or_else(|e| panic!("Redact + {mode:?} is valid: {e}"));
+            }
+        }
+    }
+
+    #[test]
+    fn a_redaction_that_changes_nothing_never_claims_to_have_changed_it() {
+        // The general rule behind the report-mode test: whatever the mode, the
+        // action must agree with what came back. If the text is byte-identical
+        // the action may not be GUARDRAIL_INTERVENED.
+        for mode in [
+            RedactMode::Mask,
+            RedactMode::Partial,
+            RedactMode::Remove,
+            RedactMode::Tokenize,
+            RedactMode::Report,
+        ] {
+            let g = guardrail()
+                .with_enforcement(Enforcement::Redact)
+                .with_mode(mode);
+            let input = "Customer NIN 13478900989";
+            let out = g.evaluate(&req(&[input]));
+
+            if out.action == GuardrailAction::GuardrailIntervened {
+                let text = &out.texts.as_ref().expect("a rewrite must be returned")[0];
+                assert_ne!(
+                    text, input,
+                    "claimed GUARDRAIL_INTERVENED with {mode:?} but the text is unchanged",
+                );
+            } else {
+                assert!(
+                    !out.findings.is_empty(),
+                    "a non-intervention on a dirty payload must still report the finding",
+                );
+            }
+        }
     }
 
     #[test]
