@@ -236,15 +236,11 @@ pub fn all_entity_kinds() -> Vec<EntityKind> {
     ]
 }
 
-/// How sensitive a detected entity is. Drives redaction defaults and which
-/// legal obligations attach.
+/// How sensitive a detected entity is. Drives redaction defaults.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Sensitivity {
     /// Ordinary personal data.
     Personal,
-    /// Special category under most African regimes (health, biometric, genetic,
-    /// political, religious, children's data).
-    SpecialCategory,
     /// Financial identifiers (accounts, cards).
     Financial,
     /// Credentials and secrets.

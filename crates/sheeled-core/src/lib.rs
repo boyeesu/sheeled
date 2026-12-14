@@ -19,9 +19,7 @@ pub use entity::{all_entity_kinds, EntityKind, Sensitivity};
 pub use error::SheeledError;
 pub use finding::{EvidenceSummary, Finding};
 pub use jurisdiction::Jurisdiction;
-pub use pack::{
-    BreachNotification, CountryPack, PolicyRef, RegulatorInfo, SensitivityRule, Uncertainty,
-};
+pub use pack::{CountryPack, Uncertainty};
 pub use resolver::{
     Confidence, EntityRule, Requirement, Resolver, ScoringPolicy, DEFAULT_NER_THRESHOLD,
 };

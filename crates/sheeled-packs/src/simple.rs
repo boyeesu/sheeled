@@ -1,41 +1,30 @@
 //! A builder for country packs that need only regex detectors.
 //!
 //! Several packs follow the same shape: a handful of regex entities, an anchor
-//! list, a scoring policy, a Rego bundle and regulator metadata. Repeating the
+//! list, a scoring policy and some uncertainty notes. Repeating the
 //! `CountryPack` impl for each is noise, so this builder captures the common
 //! case. A pack that needs a custom detector (like South Africa's Luhn ID or
 //! Egypt's structural ID) implements `CountryPack` directly instead.
 
-use sheeled_core::{
-    BreachNotification, CountryPack, Detector, EntityKind, Jurisdiction, PolicyRef, RegulatorInfo,
-    ScoringPolicy, SensitivityRule, Uncertainty,
-};
+use sheeled_core::{CountryPack, Detector, EntityKind, Jurisdiction, ScoringPolicy, Uncertainty};
 use sheeled_detect::{RegexDetector, RegexRule};
 
-/// A country pack assembled from regex rules and metadata.
+/// A country pack assembled from regex rules.
 pub struct SimplePack {
     code: Jurisdiction,
     /// `(entity, pattern_id, regex)` triples.
     rules: Vec<(EntityKind, &'static str, String)>,
     anchors: Vec<(EntityKind, Vec<&'static str>)>,
     scoring: ScoringPolicy,
-    sensitive: Vec<SensitivityRule>,
-    transfer_bundle: &'static str,
-    breach: Option<BreachNotification>,
-    regulator: RegulatorInfo,
     uncertainties: Vec<Uncertainty>,
 }
 
 impl SimplePack {
-    pub fn builder(code: Jurisdiction, transfer_bundle: &'static str) -> SimplePackBuilder {
+    pub fn builder(code: Jurisdiction) -> SimplePackBuilder {
         SimplePackBuilder {
             code,
             rules: Vec::new(),
             anchors: Vec::new(),
-            sensitive: Vec::new(),
-            transfer_bundle,
-            breach: None,
-            regulator: None,
             uncertainties: Vec::new(),
             scoring: ScoringPolicy::new(Vec::new()),
         }
@@ -47,10 +36,6 @@ pub struct SimplePackBuilder {
     code: Jurisdiction,
     rules: Vec<(EntityKind, &'static str, String)>,
     anchors: Vec<(EntityKind, Vec<&'static str>)>,
-    sensitive: Vec<SensitivityRule>,
-    transfer_bundle: &'static str,
-    breach: Option<BreachNotification>,
-    regulator: Option<RegulatorInfo>,
     uncertainties: Vec<Uncertainty>,
     scoring: ScoringPolicy,
 }
@@ -71,24 +56,6 @@ impl SimplePackBuilder {
         self
     }
 
-    pub fn sensitive(mut self, entity: EntityKind, sensitivity: sheeled_core::Sensitivity) -> Self {
-        self.sensitive.push(SensitivityRule {
-            entity,
-            sensitivity,
-        });
-        self
-    }
-
-    pub fn breach_notification(mut self, b: BreachNotification) -> Self {
-        self.breach = Some(b);
-        self
-    }
-
-    pub fn regulator(mut self, r: RegulatorInfo) -> Self {
-        self.regulator = Some(r);
-        self
-    }
-
     pub fn uncertainty(mut self, u: Uncertainty) -> Self {
         self.uncertainties.push(u);
         self
@@ -100,15 +67,6 @@ impl SimplePackBuilder {
             rules: self.rules,
             anchors: self.anchors,
             scoring: self.scoring,
-            sensitive: self.sensitive,
-            transfer_bundle: self.transfer_bundle,
-            breach: self.breach,
-            regulator: self.regulator.unwrap_or_else(|| RegulatorInfo {
-                name: String::new(),
-                law: String::new(),
-                in_force_since: String::new(),
-                enforcement_note: String::new(),
-            }),
             uncertainties: self.uncertainties,
         }
     }
@@ -134,24 +92,6 @@ impl CountryPack for SimplePack {
 
     fn anchors(&self) -> Vec<(EntityKind, Vec<&'static str>)> {
         self.anchors.clone()
-    }
-
-    fn sensitive_categories(&self) -> Vec<SensitivityRule> {
-        self.sensitive.clone()
-    }
-
-    fn transfer_policy(&self) -> PolicyRef {
-        PolicyRef {
-            bundle: self.transfer_bundle,
-        }
-    }
-
-    fn breach_notification(&self) -> Option<BreachNotification> {
-        self.breach.clone()
-    }
-
-    fn regulator(&self) -> RegulatorInfo {
-        self.regulator.clone()
     }
 
     fn uncertainties(&self) -> Vec<Uncertainty> {

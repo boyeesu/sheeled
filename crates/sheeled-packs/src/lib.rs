@@ -1,10 +1,8 @@
 //! Country packs.
 //!
 //! A country pack implements `CountryPack`: it says which detectors run, how
-//! findings score, which entities are sensitive under local law, which Rego
-//! bundle encodes the transfer rules, and which formats are not authoritatively
-//! confirmed. Adding a country means adding a module here and a `.rego` bundle
-//! under `policies/` — no changes to the core.
+//! findings score, and which formats are not authoritatively confirmed. Adding
+//! a country means adding a module here — no changes to the core.
 
 use sheeled_core::CountryPack;
 
@@ -81,44 +79,4 @@ pub fn cross_cutting_entities() -> Vec<sheeled_core::EntityKind> {
         sheeled_core::EntityKind::Person,
         sheeled_core::EntityKind::Address,
     ]
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The breach window must reflect each law on its own terms. A bare 72-hour
-    /// figure is the GDPR default and is wrong for most of these regimes; if a
-    /// future edit reintroduces it here, this test fails.
-    #[test]
-    fn breach_windows_reflect_each_law() {
-        let hours = |code: &str| {
-            all_packs()
-                .iter()
-                .find(|p| p.code().code() == code)
-                .unwrap_or_else(|| panic!("no pack for {code}"))
-                .breach_notification()
-        };
-
-        // Statutes that fix a clock.
-        assert_eq!(hours("NG").unwrap().statutory_hours, Some(72));
-        assert_eq!(hours("KE").unwrap().statutory_hours, Some(72));
-        assert_eq!(hours("EG").unwrap().statutory_hours, Some(72));
-        assert_eq!(hours("ET").unwrap().statutory_hours, Some(72));
-        assert_eq!(hours("RW").unwrap().statutory_hours, Some(48));
-
-        // Statutes that use words, not hours: no fabricated statutory clock.
-        for code in ["ZA", "GH", "TZ", "UG"] {
-            let b = hours(code).unwrap();
-            assert!(
-                b.statutory_hours.is_none(),
-                "{code} must not invent a statutory breach clock"
-            );
-        }
-        assert_eq!(hours("UG").unwrap().standard, "immediately");
-
-        // Laws with no breach-notification duty at all.
-        assert!(hours("MA").is_none(), "Morocco Law 09-08 has no duty");
-        assert!(hours("SN").is_none(), "Senegal Law 2008-12 has no duty");
-    }
 }

@@ -4,12 +4,10 @@
 //! - `scan`  — scan text (from an argument, a file, or stdin) for PII.
 //! - `redact`— scan and print the redacted text.
 //! - `packs` — list registered country packs and their entities.
-//! - `check` — evaluate a transfer policy decision.
 
 use clap::{Parser, Subcommand};
 use sheeled_core::{Confidence, EntityKind, Jurisdiction};
 use sheeled_engine::{Engine, EngineConfig};
-use sheeled_policy::{PolicyEngine, PolicyInput, RegoPolicyEngine};
 use sheeled_redact::{redact, PseudonymMap, RedactionPolicy};
 use std::io::Read;
 use std::process::ExitCode;
@@ -54,21 +52,6 @@ enum Command {
     },
     /// List registered country packs.
     Packs,
-    /// Evaluate a transfer policy decision.
-    Check {
-        /// Origin jurisdiction, e.g. NG.
-        #[arg(long)]
-        from: String,
-        /// Destination jurisdiction, e.g. KE.
-        #[arg(long)]
-        to: String,
-        /// Claimed legal basis, e.g. consent, contract_necessity, licence.
-        #[arg(long)]
-        basis: Option<String>,
-        /// Whether documented consent exists.
-        #[arg(long, default_value_t = false)]
-        consent: bool,
-    },
     /// Scan text for content-safety hits (fraud patterns, toxicity).
     Content {
         /// Text to scan. If omitted, reads from stdin.
@@ -199,21 +182,7 @@ fn run(cli: Cli) -> Result<(), String> {
         }
         Command::Packs => {
             for pack in sheeled_packs::all_packs() {
-                let r = pack.regulator();
-                println!("{} — {}", pack.code().code(), r.name);
-                println!("  law: {}", r.law);
-                println!(
-                    "  breach notification: {}",
-                    pack.breach_notification()
-                        .map(|b| {
-                            let mut s = b.standard.to_string();
-                            if let Some(h) = b.guidance_hours {
-                                s.push_str(&format!(" (guidance: {h}h)"));
-                            }
-                            s
-                        })
-                        .unwrap_or_else(|| "no statutory duty".to_string())
-                );
+                println!("{}", pack.code().code());
                 let entities: Vec<&str> = pack
                     .detectors()
                     .iter()
@@ -230,28 +199,6 @@ fn run(cli: Cli) -> Result<(), String> {
                 }
                 println!();
             }
-            Ok(())
-        }
-        Command::Check {
-            from,
-            to,
-            basis,
-            consent,
-        } => {
-            let mut input = PolicyInput::new(
-                Jurisdiction::from_code(&from).ok_or_else(|| format!("unknown: {from}"))?,
-            );
-            input.destination_jurisdiction =
-                Some(Jurisdiction::from_code(&to).ok_or_else(|| format!("unknown: {to}"))?);
-            input.legal_basis = basis;
-            input.consent_documented = consent;
-
-            let engine = RegoPolicyEngine::embedded().map_err(|e| e.to_string())?;
-            let decision = engine.evaluate(&input).map_err(|e| e.to_string())?;
-            println!(
-                "{}",
-                serde_json::to_string_pretty(&decision).map_err(|e| e.to_string())?
-            );
             Ok(())
         }
         Command::Content { text, file } => {

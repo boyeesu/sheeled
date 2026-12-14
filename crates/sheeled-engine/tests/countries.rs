@@ -205,31 +205,3 @@ fn jurisdiction_restricted_scan_ignores_other_countries() {
     let out = e.scan_jurisdiction("ID 9807055009087", Jurisdiction::KE);
     assert!(!out.iter().any(|f| f.entity == EntityKind::SaIdNumber));
 }
-
-// --- Transfer policy per jurisdiction -------------------------------------
-
-#[test]
-fn transfer_decisions_differ_by_jurisdiction() {
-    use sheeled_policy::{PolicyDecision, PolicyEngine, PolicyInput, RegoPolicyEngine};
-
-    let policy = RegoPolicyEngine::embedded().unwrap();
-
-    // Nigeria -> Kenya: blocked without a basis.
-    let mut ng = PolicyInput::new(Jurisdiction::NG);
-    ng.destination_jurisdiction = Some(Jurisdiction::KE);
-    assert!(policy.evaluate(&ng).unwrap().is_blocking());
-
-    // Egypt -> anywhere: blocked without a licence.
-    let mut eg = PolicyInput::new(Jurisdiction::EG);
-    eg.destination_jurisdiction = Some(Jurisdiction::GH);
-    assert!(policy.evaluate(&eg).unwrap().is_blocking());
-
-    // Egypt -> with a licence: allowed.
-    eg.legal_basis = Some("licence".to_string());
-    assert_eq!(policy.evaluate(&eg).unwrap(), PolicyDecision::Allow);
-
-    // Kenya -> Ghana (Malabo ratifier): allowed without further formality.
-    let mut ke = PolicyInput::new(Jurisdiction::KE);
-    ke.destination_jurisdiction = Some(Jurisdiction::GH);
-    assert_eq!(policy.evaluate(&ke).unwrap(), PolicyDecision::Allow);
-}

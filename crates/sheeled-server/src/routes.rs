@@ -6,7 +6,7 @@ use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::Json;
 use serde_json::json;
-use sheeled_api::types::GuardrailRequest;
+use sheeled_api::types::{GuardrailRequest, GuardrailResponse};
 use sheeled_audit::{AuditFinding, DecisionKind};
 
 /// Build the application router. Shared by the binary and by tests.
@@ -30,71 +30,38 @@ pub fn router(state: AppState) -> axum::Router {
 /// `POST /beta/litellm_basic_guardrail_api`
 ///
 /// The LiteLLM Generic Guardrail API contract. Any gateway that speaks the
-/// same shape can call this. A destination jurisdiction may be supplied via the
-/// `x-sheeled-destination` header; otherwise the server's configured default is
-/// used.
+/// same shape can call this. The payload is inspected for African personal data
+/// and secrets; what the gateway then does with it is its own business.
 pub async fn litellm_guardrail(
     State(state): State<AppState>,
-    headers: axum::http::HeaderMap,
     Json(req): Json<GuardrailRequest>,
 ) -> impl IntoResponse {
-    let destination = headers
-        .get("x-sheeled-destination")
-        .and_then(|v| v.to_str().ok())
-        .map(|s| s.trim().to_string())
-        .or_else(|| req.destination_header())
-        .and_then(|s| sheeled_core::Jurisdiction::from_code(&s))
-        .or_else(|| state.destination());
-
-    // A caller may declare the origin jurisdiction per request, so one instance
-    // can evaluate transfers out of several countries.
-    let origin = headers
-        .get("x-sheeled-origin")
-        .and_then(|v| v.to_str().ok())
-        .map(|s| s.trim().to_string())
-        .or_else(|| req.origin_header())
-        .and_then(|s| sheeled_core::Jurisdiction::from_code(&s));
-
-    let effective_origin = origin.unwrap_or_else(|| state.config.origin);
-    let outcome = state
-        .guardrail
-        .evaluate_with_origin(&req, destination, origin);
+    let response = state.guardrail.evaluate(&req);
 
     // Record the decision in the tamper-evident audit log. Only the entity
     // kinds, spans and the decision are stored, never the matched text.
-    record_audit(&state, &req, effective_origin, destination, &outcome);
+    record_audit(&state, &req, &response);
 
     tracing::debug!(
-        action = ?outcome.response.action,
-        findings = outcome.response.findings.len(),
+        action = ?response.action,
+        findings = response.findings.len(),
         "guardrail evaluated"
     );
-    Json(outcome.response)
+    Json(response)
 }
 
 /// Append an audit record for a guardrail evaluation.
-fn record_audit(
-    state: &AppState,
-    req: &GuardrailRequest,
-    origin: sheeled_core::Jurisdiction,
-    destination: Option<sheeled_core::Jurisdiction>,
-    outcome: &sheeled_api::GuardrailOutcome,
-) {
+fn record_audit(state: &AppState, req: &GuardrailRequest, response: &GuardrailResponse) {
     use sheeled_api::types::GuardrailAction;
-    use sheeled_policy::PolicyDecision;
 
-    let decision = match &outcome.response.action {
+    let decision = match &response.action {
         GuardrailAction::Blocked => DecisionKind::Block,
-        GuardrailAction::GuardrailIntervened => DecisionKind::RedactThenAllow,
-        GuardrailAction::None => match &outcome.decision {
-            PolicyDecision::Flag { .. } => DecisionKind::Flag,
-            _ => DecisionKind::Allow,
-        },
+        GuardrailAction::GuardrailIntervened => DecisionKind::Redacted,
+        GuardrailAction::None => DecisionKind::Allow,
     };
 
-    let reason = outcome.response.blocked_reason.clone();
-    let findings: Vec<AuditFinding> = outcome
-        .response
+    let reason = response.blocked_reason.clone();
+    let findings: Vec<AuditFinding> = response
         .findings
         .iter()
         .map(|f| AuditFinding {
@@ -118,8 +85,6 @@ fn record_audit(
     if let Ok(mut log) = state.audit.lock() {
         log.append(sheeled_audit::AuditEntry {
             request_id,
-            jurisdiction: origin.code().to_string(),
-            destination: destination.map(|d| d.code().to_string()),
             decision,
             reason,
             findings,
@@ -172,7 +137,7 @@ pub async fn healthz() -> impl IntoResponse {
     Json(json!({ "status": "ok" }))
 }
 
-/// `GET /packs` — the loaded country packs and their regulators.
+/// `GET /packs` — the loaded country packs.
 pub async fn packs(State(state): State<AppState>) -> impl IntoResponse {
     let packs: Vec<_> = state
         .engine
@@ -181,7 +146,6 @@ pub async fn packs(State(state): State<AppState>) -> impl IntoResponse {
         .map(|j| {
             json!({
                 "code": j.code(),
-                "malabo_ratified": j.ratified_malabo(),
             })
         })
         .collect();

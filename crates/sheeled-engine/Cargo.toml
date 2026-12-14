@@ -16,4 +16,3 @@ sheeled-ner = { workspace = true }
 
 [dev-dependencies]
 sheeled-core = { workspace = true }
-sheeled-policy = { workspace = true }

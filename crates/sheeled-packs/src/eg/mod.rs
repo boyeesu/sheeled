@@ -18,10 +18,7 @@ mod scoring;
 
 pub use patterns::*;
 
-use sheeled_core::{
-    BreachNotification, CountryPack, Detector, EntityKind, Jurisdiction, PolicyRef, RegulatorInfo,
-    ScoringPolicy, SensitivityRule, Uncertainty,
-};
+use sheeled_core::{CountryPack, Detector, EntityKind, Jurisdiction, ScoringPolicy, Uncertainty};
 
 pub struct EgyptPack;
 
@@ -52,42 +49,6 @@ impl CountryPack for EgyptPack {
 
     fn anchors(&self) -> Vec<(EntityKind, Vec<&'static str>)> {
         vec![(EntityKind::EgMeezaCard, anchors::CARD_ANCHORS.to_vec())]
-    }
-
-    fn sensitive_categories(&self) -> Vec<SensitivityRule> {
-        vec![SensitivityRule {
-            entity: EntityKind::EgNationalId,
-            sensitivity: sheeled_core::Sensitivity::Personal,
-        }]
-    }
-
-    fn transfer_policy(&self) -> PolicyRef {
-        PolicyRef { bundle: "eg" }
-    }
-
-    fn breach_notification(&self) -> Option<BreachNotification> {
-        // PDPL 151/2020 art.7: 72 hours to the PDPC (immediately for
-        // national-security breaches); the data subject is told within three
-        // working days of that notification.
-        Some(BreachNotification {
-            standard: "within 72 hours",
-            statutory_hours: Some(72),
-            guidance_hours: None,
-            note: "PDPL 151/2020 art.7: notify the PDPC within 72 hours; data subjects within 3 working days.",
-        })
-    }
-
-    fn regulator(&self) -> RegulatorInfo {
-        RegulatorInfo {
-            name: "Personal Data Protection Center (PDPC)".to_string(),
-            law: "Personal Data Protection Law No. 151 of 2020 + Executive Regulations 816/2025"
-                .to_string(),
-            in_force_since: "2026-11-01".to_string(),
-            enforcement_note:
-                "Newly and strictly regulated: the compliance grace period expired 1 November 2026. \
-                 Sensitive data and cross-border transfer both require a PDPC licence."
-                    .to_string(),
-        }
     }
 
     fn uncertainties(&self) -> Vec<Uncertainty> {
@@ -123,9 +84,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn pack_metadata() {
-        let p = EgyptPack::new();
-        assert_eq!(p.code(), Jurisdiction::EG);
-        assert_eq!(p.transfer_policy().bundle, "eg");
+    fn reports_its_jurisdiction() {
+        assert_eq!(EgyptPack::new().code(), Jurisdiction::EG);
+    }
+
+    #[test]
+    fn has_detectors() {
+        assert!(!EgyptPack::new().detectors().is_empty());
     }
 }

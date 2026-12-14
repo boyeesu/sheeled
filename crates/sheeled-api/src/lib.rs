@@ -15,5 +15,5 @@ pub mod content;
 pub mod evaluate;
 pub mod types;
 
-pub use evaluate::{GuardrailOutcome, SheeledGuardrail};
+pub use evaluate::{Enforcement, SheeledGuardrail};
 pub use types::{GuardrailAction, GuardrailRequest, GuardrailResponse, InputType};

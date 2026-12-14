@@ -1,7 +1,6 @@
 //! The `sheeled-server` binary.
 
 use clap::Parser;
-use sheeled_core::Jurisdiction;
 use sheeled_redact::RedactMode;
 use sheeled_server::routes;
 use sheeled_server::state::{AppState, ServerConfig};
@@ -21,14 +20,6 @@ struct Args {
     /// Environment variable holding the upstream API key.
     #[arg(long, default_value = "OPENAI_API_KEY")]
     upstream_api_key_env: String,
-
-    /// Default origin jurisdiction (ISO 3166-1 alpha-2).
-    #[arg(long, default_value = "NG")]
-    origin: String,
-
-    /// Default destination jurisdiction for transfer evaluation.
-    #[arg(long)]
-    destination: Option<String>,
 
     /// Redaction mode: mask, partial, remove, report, tokenize.
     #[arg(long, default_value = "mask")]
@@ -58,20 +49,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let args = Args::parse();
 
-    let origin = Jurisdiction::from_code(&args.origin)
-        .ok_or_else(|| format!("unknown origin jurisdiction: {}", args.origin))?;
-    let destination = match &args.destination {
-        Some(d) => Some(
-            Jurisdiction::from_code(d)
-                .ok_or_else(|| format!("unknown destination jurisdiction: {d}"))?,
-        ),
-        None => None,
-    };
-
     let config = ServerConfig {
         jurisdictions: Vec::new(),
-        origin,
-        destination,
         upstream_base_url: args.upstream.clone(),
         upstream_api_key_env: args.upstream_api_key_env.clone(),
         mode: parse_mode(&args.mode)?,
@@ -91,7 +70,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Optionally start the Envoy ext_proc gRPC service alongside HTTP.
     if let Some(ext_addr) = &args.ext_proc_bind {
         let ext_addr: SocketAddr = ext_addr.parse()?;
-        let processor = sheeled_extproc::SheeledProcessor::with_defaults(origin, destination)
+        let processor = sheeled_extproc::SheeledProcessor::with_defaults()
             .map_err(|e| format!("ext_proc setup failed: {e}"))?
             .with_response_guarding(args.ext_proc_guard_responses, parse_mode(&args.mode)?);
         let processor = std::sync::Arc::new(processor);

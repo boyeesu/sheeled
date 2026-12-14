@@ -6,9 +6,7 @@ use crate::proto::{
     ProcessingRequest, ProcessingResponse,
 };
 use crate::BodyDecision;
-use sheeled_core::Jurisdiction;
 use sheeled_engine::{Engine, EngineConfig};
-use sheeled_policy::{PolicyDecision, PolicyEngine, PolicyInput, RegoPolicyEngine};
 use sheeled_redact::{redact, PseudonymMap, RedactMode, RedactionPolicy};
 use std::pin::Pin;
 use tokio_stream::Stream;
@@ -38,13 +36,8 @@ impl Default for GuardScope {
 /// The `ExternalProcessor` gRPC service.
 pub struct SheeledProcessor {
     engine: Engine,
-    policy: RegoPolicyEngine,
-    /// Origin jurisdiction for policy evaluation.
-    origin: Jurisdiction,
-    /// Destination to evaluate transfers against, if configured.
-    destination: Option<Jurisdiction>,
-    /// Whether a policy block rejects the request or only flags it.
-    block_on_policy: bool,
+    /// Whether a detection rejects the request or only flags it.
+    block_on_detection: bool,
     /// Which bodies to guard.
     scope: GuardScope,
     /// Redaction mode applied to response bodies.
@@ -52,19 +45,10 @@ pub struct SheeledProcessor {
 }
 
 impl SheeledProcessor {
-    pub fn new(
-        engine: Engine,
-        policy: RegoPolicyEngine,
-        origin: Jurisdiction,
-        destination: Option<Jurisdiction>,
-        block_on_policy: bool,
-    ) -> Self {
+    pub fn new(engine: Engine, block_on_detection: bool) -> Self {
         Self {
             engine,
-            policy,
-            origin,
-            destination,
-            block_on_policy,
+            block_on_detection,
             scope: GuardScope::default(),
             response_mode: RedactMode::Mask,
         }
@@ -83,14 +67,9 @@ impl SheeledProcessor {
         self
     }
 
-    /// A processor with the default engine and embedded policy.
-    pub fn with_defaults(
-        origin: Jurisdiction,
-        destination: Option<Jurisdiction>,
-    ) -> Result<Self, String> {
-        let engine = Engine::new(EngineConfig::default());
-        let policy = RegoPolicyEngine::embedded().map_err(|e| e.to_string())?;
-        Ok(Self::new(engine, policy, origin, destination, true))
+    /// A processor with the default engine.
+    pub fn with_defaults() -> Result<Self, String> {
+        Ok(Self::new(Engine::new(EngineConfig::default()), true))
     }
 
     /// Decide what to do with an assembled request body.
@@ -104,26 +83,20 @@ impl SheeledProcessor {
             return BodyDecision::Continue;
         }
 
-        let mut input = PolicyInput::new(self.origin);
-        input.destination_jurisdiction = self.destination;
-        input.entities_present = findings
-            .iter()
-            .map(|f| f.entity.label().to_string())
-            .collect();
-        input.contains_special_category = findings
-            .iter()
-            .any(|f| matches!(f.sensitivity, sheeled_core::Sensitivity::SpecialCategory));
-        input.redactable = findings
-            .iter()
-            .map(|f| f.entity.label().to_string())
-            .collect();
+        if !self.block_on_detection {
+            return BodyDecision::Continue;
+        }
 
-        match self.policy.evaluate(&input) {
-            Ok(PolicyDecision::Block { reason }) if self.block_on_policy => BodyDecision::Block {
-                status: 403,
-                message: format!("blocked by Sheeled policy: {reason}"),
-            },
-            _ => BodyDecision::Continue,
+        let mut entities: Vec<String> = findings
+            .iter()
+            .map(|f| f.entity.label().to_string())
+            .collect();
+        entities.sort();
+        entities.dedup();
+
+        BodyDecision::Block {
+            status: 403,
+            message: format!("blocked by Sheeled: detected {}", entities.join(", ")),
         }
     }
 
@@ -333,7 +306,7 @@ mod tests {
     use super::*;
 
     fn processor() -> SheeledProcessor {
-        SheeledProcessor::with_defaults(Jurisdiction::NG, Some(Jurisdiction::KE)).unwrap()
+        SheeledProcessor::with_defaults().unwrap()
     }
 
     #[test]
@@ -346,24 +319,25 @@ mod tests {
     }
 
     #[test]
-    fn domestic_body_continues() {
-        let p = SheeledProcessor::with_defaults(Jurisdiction::NG, Some(Jurisdiction::NG)).unwrap();
-        assert_eq!(
-            p.decide(b"Customer NIN 13478900989"),
-            BodyDecision::Continue
-        );
-    }
-
-    #[test]
-    fn foreign_transfer_body_blocks() {
+    fn a_body_with_pii_blocks() {
+        // No destination, no jurisdiction: detection alone decides.
         let p = processor();
         match p.decide(b"Customer NIN 13478900989") {
             BodyDecision::Block { status, message } => {
                 assert_eq!(status, 403);
-                assert!(message.contains("policy"));
+                assert!(message.contains("NG_NIN"), "got {message}");
             }
             other => panic!("expected a block, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn a_body_with_only_a_credential_blocks() {
+        let p = processor();
+        assert!(matches!(
+            p.decide(b"OPENAI_API_KEY=sk-proj-AbCd1234EfGh5678IjKl9012MnOp"),
+            BodyDecision::Block { .. }
+        ));
     }
 
     #[test]

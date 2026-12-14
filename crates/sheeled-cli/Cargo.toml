@@ -16,7 +16,6 @@ sheeled-core = { workspace = true }
 sheeled-dataset = { workspace = true }
 sheeled-engine = { workspace = true }
 sheeled-redact = { workspace = true }
-sheeled-policy = { workspace = true }
 sheeled-packs = { workspace = true }
 serde_json = { workspace = true }
 clap = { workspace = true }

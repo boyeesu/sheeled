@@ -15,7 +15,6 @@ path = "src/main.rs"
 sheeled-core = { workspace = true }
 sheeled-engine = { workspace = true }
 sheeled-api = { workspace = true }
-sheeled-policy = { workspace = true }
 sheeled-packs = { workspace = true }
 sheeled-redact = { workspace = true }
 sheeled-extproc = { workspace = true }

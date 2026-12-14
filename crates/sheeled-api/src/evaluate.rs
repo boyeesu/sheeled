@@ -3,75 +3,55 @@
 //! The flow is:
 //!
 //! 1. Gather every text segment in the payload.
-//! 2. Detect PII with the engine.
-//! 3. Ask the policy engine whether the data may proceed, using the origin
-//!    jurisdiction and an optional destination.
-//! 4. Redact, block, or pass through, and report findings.
+//! 2. Detect African personal data and secrets with the engine.
+//! 3. Block, redact, or report according to `enforcement`, and return the
+//!    findings.
+//!
+//! There is no policy engine and no destination: Sheeled answers one question —
+//! *is there African personal data or a credential in this payload?* — and acts
+//! on the answer. Where that payload is going is not Sheeled's concern.
 
 use crate::types::{
     block_code, BlockDetail, FindingSummary, GuardrailAction, GuardrailRequest, GuardrailResponse,
-    InputType, TransferPair,
+    InputType,
 };
-use sheeled_core::{EntityKind, Finding, Jurisdiction};
+use sheeled_core::{EntityKind, Finding, Sensitivity};
 use sheeled_engine::{Engine, EngineConfig};
-use sheeled_policy::{PolicyDecision, PolicyEngine, PolicyInput, RegoPolicyEngine};
 use sheeled_redact::{redact, PseudonymMap, RedactMode, RedactionPolicy};
 
 /// Everything needed to evaluate a payload.
 pub struct SheeledGuardrail {
     engine: Engine,
-    policy: RegoPolicyEngine,
-    /// Policy applied when the caller does not supply a destination.
-    origin: Jurisdiction,
-    /// What to do with detected entities when the payload is permitted.
+    /// How to redact, when redaction is what happens.
     mode: RedactMode,
-    /// Whether to block on a BLOCK decision or merely flag it.
+    /// Whether a detection blocks, is redacted, or is only reported.
     enforcement: Enforcement,
 }
 
-/// How strongly to act on a policy block.
+/// How strongly to act when African personal data or a secret is detected.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Enforcement {
-    /// A BLOCK decision rejects the request (action = BLOCKED).
+    /// Detection rejects the request (action = BLOCKED).
     Block,
-    /// A BLOCK decision redacts instead (action = GUARDRAIL_INTERVENED).
+    /// Detection redacts instead (action = GUARDRAIL_INTERVENED).
     Redact,
-    /// A BLOCK decision is reported only (action = NONE), for shadow mode.
+    /// Detection is reported only (action = NONE), for shadow mode.
     Observe,
 }
 
-/// The outcome of evaluating a payload.
-pub struct GuardrailOutcome {
-    pub response: GuardrailResponse,
-    pub decision: PolicyDecision,
-}
-
 impl SheeledGuardrail {
-    pub fn new(
-        engine: Engine,
-        policy: RegoPolicyEngine,
-        origin: Jurisdiction,
-        mode: RedactMode,
-        enforcement: Enforcement,
-    ) -> Self {
+    pub fn new(engine: Engine, mode: RedactMode, enforcement: Enforcement) -> Self {
         Self {
             engine,
-            policy,
-            origin,
             mode,
             enforcement,
         }
     }
 
-    /// A default guardrail: Nigeria origin, masking redaction, blocking
-    /// enforcement.
+    /// A default guardrail: masking redaction, blocking enforcement.
     pub fn with_engine_config(config: EngineConfig) -> Result<Self, String> {
-        let engine = Engine::new(config);
-        let policy = RegoPolicyEngine::embedded().map_err(|e| e.to_string())?;
         Ok(Self::new(
-            engine,
-            policy,
-            Jurisdiction::NG,
+            Engine::new(config),
             RedactMode::Mask,
             Enforcement::Block,
         ))
@@ -87,34 +67,8 @@ impl SheeledGuardrail {
         self
     }
 
-    pub fn with_origin(mut self, origin: Jurisdiction) -> Self {
-        self.origin = origin;
-        self
-    }
-
-    /// Evaluate a request. `destination` is where the payload would be sent; it
-    /// is only meaningful for outbound (`input_type = request`) payloads.
-    pub fn evaluate(
-        &self,
-        req: &GuardrailRequest,
-        destination: Option<Jurisdiction>,
-    ) -> GuardrailOutcome {
-        self.evaluate_with_origin(req, destination, None)
-    }
-
-    /// Evaluate a request with an explicit origin override.
-    ///
-    /// A multi-country gateway serves traffic with different origins on one
-    /// instance; `origin` lets the caller say which jurisdiction the data is
-    /// being processed *from*, so the correct policy bundle is consulted. When
-    /// `None`, the guardrail's configured origin is used.
-    pub fn evaluate_with_origin(
-        &self,
-        req: &GuardrailRequest,
-        destination: Option<Jurisdiction>,
-        origin: Option<Jurisdiction>,
-    ) -> GuardrailOutcome {
-        let origin = origin.unwrap_or(self.origin);
+    /// Evaluate a payload: detect, then act.
+    pub fn evaluate(&self, req: &GuardrailRequest) -> GuardrailResponse {
         let texts = req.all_texts();
 
         // Gather findings across all segments.
@@ -129,54 +83,20 @@ impl SheeledGuardrail {
         let summarised: Vec<FindingSummary> = all.iter().map(summarise).collect();
 
         if all.is_empty() {
-            return GuardrailOutcome {
-                response: GuardrailResponse::none(),
-                decision: PolicyDecision::Allow,
-            };
+            return GuardrailResponse::none();
         }
 
-        // Ask policy. Special-category is inferred from the entities present.
-        let mut input = PolicyInput::new(origin);
-        input.destination_jurisdiction = destination;
-        input.entities_present = all.iter().map(|f| f.entity.label().to_string()).collect();
-        input.contains_special_category = all
-            .iter()
-            .any(|f| matches!(f.sensitivity, sheeled_core::Sensitivity::SpecialCategory));
-        input.redactable = all.iter().map(|f| f.entity.label().to_string()).collect();
-
-        let decision = self
-            .policy
-            .evaluate(&input)
-            .unwrap_or(PolicyDecision::Allow);
-
-        let response = match (&decision, self.enforcement) {
-            (PolicyDecision::Block { reason }, Enforcement::Block) => {
-                let detail = build_block_detail(
-                    reason,
-                    origin,
-                    destination,
-                    &summarised,
-                    input.contains_special_category,
-                );
-                GuardrailResponse::blocked_with_detail(reason.clone(), detail, summarised)
+        match self.enforcement {
+            Enforcement::Block => {
+                let detail = build_block_detail(&all, &summarised);
+                GuardrailResponse::blocked(detail.summary.clone(), detail, summarised)
             }
-            (PolicyDecision::Block { .. }, Enforcement::Observe) => GuardrailResponse {
+            Enforcement::Redact => self.redacted(req, &texts, &per_text, summarised),
+            Enforcement::Observe => GuardrailResponse {
                 findings: summarised,
                 ..GuardrailResponse::none()
             },
-            // Redact on an explicit redact decision, an enforcement override,
-            // or whenever the payload is permitted but carries sensitive data.
-            (PolicyDecision::RedactThenAllow { .. }, _)
-            | (PolicyDecision::Block { .. }, Enforcement::Redact) => {
-                self.redacted(req, &texts, &per_text, summarised)
-            }
-            _ => GuardrailResponse {
-                findings: summarised,
-                ..GuardrailResponse::none()
-            },
-        };
-
-        GuardrailOutcome { response, decision }
+        }
     }
 
     fn redacted(
@@ -264,79 +184,48 @@ fn summarise(f: &Finding) -> FindingSummary {
     }
 }
 
-/// Build the structured, machine-actionable block detail from the decision.
+/// Build the structured, machine-actionable reason a payload was blocked.
 ///
-/// The `code` is derived from the situation rather than the free-text reason, so
-/// callers get a stable value to branch on even if the human wording changes.
-fn build_block_detail(
-    reason: &str,
-    origin: Jurisdiction,
-    destination: Option<Jurisdiction>,
-    findings: &[FindingSummary],
-    special_category: bool,
-) -> BlockDetail {
-    let mut entities: Vec<String> = findings.iter().map(|f| f.entity.clone()).collect();
+/// The `code` is derived from *what was found* rather than free text, so a
+/// caller gets a stable value to branch on even if the wording changes.
+fn build_block_detail(findings: &[Finding], summarised: &[FindingSummary]) -> BlockDetail {
+    let mut entities: Vec<String> = summarised.iter().map(|f| f.entity.clone()).collect();
     entities.sort();
     entities.dedup();
 
-    let cross_border = destination.map(|d| d != origin).unwrap_or(false);
+    // A credential is the more urgent finding when both are present: it is
+    // never legitimately in a prompt, and it is already compromised.
+    let has_secret = findings
+        .iter()
+        .any(|f| matches!(f.sensitivity, Sensitivity::Credential));
 
-    let code = if !cross_border && destination.is_none() {
-        // Blocked with no destination at all: not a transfer case.
-        block_code::OTHER
-    } else if special_category {
-        block_code::SPECIAL_CATEGORY_TRANSFER
-    } else if reason.contains("localisation") || reason.contains("localization") {
-        block_code::LOCALISATION_REQUIRED
-    } else if reason.contains("adequate") {
-        block_code::INADEQUATE_DESTINATION
-    } else if reason.contains("lawful basis") || reason.contains("consent") {
-        block_code::NO_LAWFUL_BASIS
+    let (code, summary, remedies) = if has_secret {
+        (
+            block_code::SECRET_DETECTED,
+            "a credential or secret was detected",
+            vec![
+                "remove the credential and rotate it; assume it is compromised".to_string(),
+                "inject it server-side at call time instead of pasting it into a prompt"
+                    .to_string(),
+            ],
+        )
     } else {
-        block_code::OTHER
+        (
+            block_code::PII_DETECTED,
+            "African personal data was detected",
+            vec![
+                "redact the personal data before sending (sheeled --enforcement redact)"
+                    .to_string(),
+                "remove the identifier, or replace it with a synthetic value the model can use"
+                    .to_string(),
+            ],
+        )
     };
-
-    // Remedies, most-preferred first. These are the levers the *deployer* and
-    // the *caller* actually have; an agent can try them in order.
-    let mut remedies: Vec<String> = Vec::new();
-    match code {
-        block_code::NO_LAWFUL_BASIS => {
-            remedies.push(
-                "attach a lawful basis (consent, contract necessity, or a permit) and retry".into(),
-            );
-            remedies.push(
-                "redact the personal data before sending (sheeled --enforcement redact)".into(),
-            );
-            remedies.push("route the request to a model in the origin jurisdiction".into());
-        }
-        block_code::INADEQUATE_DESTINATION => {
-            remedies.push(
-                "send to a jurisdiction Sheeled treats as adequate, or establish safeguards".into(),
-            );
-            remedies.push("redact the personal data before sending".into());
-        }
-        block_code::SPECIAL_CATEGORY_TRANSFER => {
-            remedies.push("special-category data needs a higher bar than ordinary transfers; do not send in the clear".into());
-            remedies.push("redact, or process in-region".into());
-        }
-        block_code::LOCALISATION_REQUIRED => {
-            remedies
-                .push("this jurisdiction forbids the transfer; process the data in-region".into());
-        }
-        _ => {
-            remedies.push("review the policy decision and the findings".into());
-        }
-    }
 
     BlockDetail {
         code: code.to_string(),
-        summary: reason.to_string(),
-        transfer: Some(TransferPair {
-            from: origin.code().to_string(),
-            to: destination.map(|d| d.code().to_string()),
-        }),
+        summary: summary.to_string(),
         entities,
-        rule: None, // populated when the policy engine records a citation
         remedies,
     }
 }
@@ -364,51 +253,58 @@ mod tests {
 
     #[test]
     fn clean_payload_passes_through() {
-        let out = guardrail().evaluate(&req(&["hello world"]), Some(Jurisdiction::NG));
-        assert_eq!(out.response.action, GuardrailAction::None);
+        let out = guardrail().evaluate(&req(&["hello world"]));
+        assert_eq!(out.action, GuardrailAction::None);
+        assert!(out.findings.is_empty());
     }
 
     #[test]
-    fn domestic_pii_proceeds_with_findings() {
-        let out = guardrail().evaluate(&req(&["NIN 13478900989"]), Some(Jurisdiction::NG));
-        // Domestic processing is allowed; findings are still reported.
-        assert_eq!(out.response.action, GuardrailAction::None);
-        assert!(!out.response.findings.is_empty());
-    }
-
-    #[test]
-    fn foreign_transfer_is_blocked() {
-        // Nigeria -> Kenya with no basis must block under NDPA s.43.
-        let out = guardrail().evaluate(&req(&["NIN 13478900989"]), Some(Jurisdiction::KE));
-        assert_eq!(out.response.action, GuardrailAction::Blocked);
-        assert!(out.response.blocked_reason.is_some());
+    fn detects_african_pii_and_blocks_by_default() {
+        let out = guardrail().evaluate(&req(&["Customer NIN 13478900989"]));
+        assert_eq!(out.action, GuardrailAction::Blocked);
+        assert!(out.blocked_reason.is_some());
     }
 
     #[test]
     fn block_carries_machine_readable_detail() {
-        let out = guardrail().evaluate(&req(&["NIN 13478900989"]), Some(Jurisdiction::KE));
-        let d = out.response.block_detail.expect("block detail present");
-        assert_eq!(d.code, crate::types::block_code::NO_LAWFUL_BASIS);
-        let t = d.transfer.expect("transfer pair present");
-        assert_eq!(t.from, "NG");
-        assert_eq!(t.to.as_deref(), Some("KE"));
+        let out = guardrail().evaluate(&req(&["Customer NIN 13478900989"]));
+        let d = out.block_detail.expect("block detail present");
+        assert_eq!(d.code, crate::types::block_code::PII_DETECTED);
         assert!(d.entities.iter().any(|e| e == "NG_NIN"), "{:?}", d.entities);
         assert!(!d.remedies.is_empty(), "a caller needs a next step");
     }
 
     #[test]
-    fn foreign_transfer_can_be_redacted_instead() {
-        let g = guardrail().with_enforcement(Enforcement::Redact);
-        let out = g.evaluate(&req(&["NIN 13478900989"]), Some(Jurisdiction::KE));
-        assert_eq!(out.response.action, GuardrailAction::GuardrailIntervened);
-        assert!(out.response.texts.unwrap()[0].contains("[NG_NIN]"));
+    fn a_credential_is_reported_as_a_secret() {
+        // A key shape, no context: the detector fires on format alone.
+        let out = guardrail().evaluate(&req(&["key sk-proj-AbCd1234EfGh5678IjKl9012MnOp"]));
+        let d = out.block_detail.expect("block detail present");
+        assert_eq!(d.code, crate::types::block_code::SECRET_DETECTED);
+        assert!(
+            d.entities.iter().any(|e| e == "API_KEY"),
+            "{:?}",
+            d.entities
+        );
     }
 
     #[test]
-    fn observe_mode_never_blocks() {
+    fn redact_mode_rewrites_instead_of_blocking() {
+        let g = guardrail().with_enforcement(Enforcement::Redact);
+        let out = g.evaluate(&req(&["Customer NIN 13478900989"]));
+        assert_eq!(out.action, GuardrailAction::GuardrailIntervened);
+        let text = &out.texts.unwrap()[0];
+        assert!(text.contains("[NG_NIN]"), "{text}");
+        assert!(
+            !text.contains("13478900989"),
+            "the identifier must be gone: {text}"
+        );
+    }
+
+    #[test]
+    fn observe_mode_reports_without_acting() {
         let g = guardrail().with_enforcement(Enforcement::Observe);
-        let out = g.evaluate(&req(&["NIN 13478900989"]), Some(Jurisdiction::KE));
-        assert_eq!(out.response.action, GuardrailAction::None);
-        assert!(!out.response.findings.is_empty());
+        let out = g.evaluate(&req(&["Customer NIN 13478900989"]));
+        assert_eq!(out.action, GuardrailAction::None);
+        assert!(!out.findings.is_empty());
     }
 }

@@ -17,10 +17,7 @@ mod scoring;
 
 pub use patterns::*;
 
-use sheeled_core::{
-    BreachNotification, CountryPack, Detector, EntityKind, Jurisdiction, PolicyRef, RegulatorInfo,
-    ScoringPolicy, SensitivityRule, Uncertainty,
-};
+use sheeled_core::{CountryPack, Detector, EntityKind, Jurisdiction, ScoringPolicy, Uncertainty};
 
 pub struct KenyaPack;
 
@@ -61,66 +58,23 @@ impl CountryPack for KenyaPack {
         ]
     }
 
-    fn sensitive_categories(&self) -> Vec<SensitivityRule> {
-        vec![
-            SensitivityRule {
-                entity: EntityKind::KeNationalId,
-                sensitivity: sheeled_core::Sensitivity::Personal,
-            },
-            SensitivityRule {
-                entity: EntityKind::KeKraPin,
-                sensitivity: sheeled_core::Sensitivity::Personal,
-            },
-        ]
-    }
-
-    fn transfer_policy(&self) -> PolicyRef {
-        PolicyRef { bundle: "ke" }
-    }
-
-    fn breach_notification(&self) -> Option<BreachNotification> {
-        // DPA 2019 s.43: 72 hours to the ODPC; processors tell controllers
-        // within 48 hours.
-        Some(BreachNotification {
-            standard: "within 72 hours",
-            statutory_hours: Some(72),
-            guidance_hours: None,
-            note: "Kenya DPA 2019 s.43: notify the ODPC within 72 hours; processors tell controllers within 48 hours.",
-        })
-    }
-
-    fn regulator(&self) -> RegulatorInfo {
-        RegulatorInfo {
-            name: "Office of the Data Protection Commissioner (ODPC)".to_string(),
-            law: "Kenya Data Protection Act 2019 + General Regulations 2021".to_string(),
-            in_force_since: "2019-11-25".to_string(),
-            enforcement_note:
-                "Highly active: over 110 determinations in 2025, mostly fines and compensation. \
-                 Kenya positively concluded EU adequacy talks in November 2026."
-                    .to_string(),
-        }
-    }
-
     fn uncertainties(&self) -> Vec<Uncertainty> {
         vec![
             Uncertainty {
                 entity: EntityKind::KeNationalId,
                 note: "The Kenyan national ID is a sequential 7-8 digit number with no checksum; 7-8 digits collide with counts, amounts and years, so a context anchor is mandatory."
                     .to_string(),
-                source: "https://globalids.dev/ke/id/".to_string(),
-            },
+                source: "https://globalids.dev/ke/id/".to_string()},
             Uncertainty {
                 entity: EntityKind::KeKraPin,
                 note: "The KRA PIN's trailing letter is described as a check character, but KRA has not published the algorithm, so Sheeled treats it as format-only."
                     .to_string(),
-                source: "https://www.lookuptax.com/validate/kenya/pin".to_string(),
-            },
+                source: "https://www.lookuptax.com/validate/kenya/pin".to_string()},
             Uncertainty {
                 entity: EntityKind::KeMpesaPaybill,
                 note: "M-Pesa paybill and till numbers are 5-6 digit business identifiers with no fixed published format; they are detected only with an explicit keyword."
                     .to_string(),
-                source: "https://www.safaricom.co.ke/".to_string(),
-            },
+                source: "https://www.safaricom.co.ke/".to_string()},
         ]
     }
 }
@@ -130,10 +84,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn pack_metadata() {
-        let p = KenyaPack::new();
-        assert_eq!(p.code(), Jurisdiction::KE);
-        assert_eq!(p.transfer_policy().bundle, "ke");
+    fn reports_its_jurisdiction() {
+        assert_eq!(KenyaPack::new().code(), Jurisdiction::KE);
     }
 
     #[test]

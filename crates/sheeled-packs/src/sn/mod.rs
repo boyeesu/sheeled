@@ -9,13 +9,11 @@
 //! papering over.
 
 use crate::simple::SimplePack;
-use sheeled_core::{
-    EntityKind, EntityRule, Jurisdiction, RegulatorInfo, ScoringPolicy, Uncertainty,
-};
+use sheeled_core::{EntityKind, EntityRule, Jurisdiction, ScoringPolicy, Uncertainty};
 
 /// Build the pack.
 pub fn pack() -> SimplePack {
-    SimplePack::builder(Jurisdiction::SN, "sn")
+    SimplePack::builder(Jurisdiction::SN)
         .rule(EntityKind::SnNin, "sn_nin_17", SN_NIN_17)
         .rule(EntityKind::SnNin, "sn_nin_13", SN_NIN_13)
         .rule(EntityKind::SnPhone, "sn_phone_e164", SN_PHONE_E164)
@@ -28,19 +26,8 @@ pub fn pack() -> SimplePack {
             EntityRule::anchored(EntityKind::SnNin),
             EntityRule::format_sufficient(EntityKind::SnPhone),
         ]))
-        .sensitive(EntityKind::SnNin, sheeled_core::Sensitivity::Personal)
         // Senegal's 2008 law has no statutory breach-notification duty, so the
         // pack reports `None` rather than inventing a 72-hour clock.
-        .regulator(RegulatorInfo {
-            name: "Commission de Protection des Données Personnelles (CDP)".to_string(),
-            law: "Law No. 2008-12 on the protection of personal data".to_string(),
-            in_force_since: "2008-01-25".to_string(),
-            enforcement_note:
-                "An active regulator with a procedural style, focused on declarations and \
-                     authorisations rather than heavy penalties. The 2008 law has no mandatory \
-                     breach-notification duty."
-                    .to_string(),
-        })
         .uncertainty(Uncertainty {
             entity: EntityKind::SnNin,
             note: "The current NIN is 17 digits (sex, region, date of birth YYYYMMDD, serial, \

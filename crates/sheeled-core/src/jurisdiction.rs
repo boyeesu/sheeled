@@ -63,20 +63,6 @@ impl Jurisdiction {
             _ => None,
         }
     }
-
-    /// Whether this jurisdiction has ratified the AU Malabo Convention.
-    ///
-    /// Relevant because some regimes (notably Kenya's transfer regulations)
-    /// treat Malabo ratifiers as offering "appropriate safeguards".
-    pub fn ratified_malabo(&self) -> bool {
-        match self {
-            Jurisdiction::GH => true, // Ghana, 2019
-            Jurisdiction::RW => true, // Rwanda, 2019
-            Jurisdiction::SN => true, // Senegal, 2016
-            Jurisdiction::TZ => true, // Tanzania
-            _ => false,
-        }
-    }
 }
 
 #[cfg(test)]
@@ -87,11 +73,5 @@ mod tests {
     fn round_trips() {
         assert_eq!(Jurisdiction::from_code("ng"), Some(Jurisdiction::NG));
         assert_eq!(Jurisdiction::NG.code(), "NG");
-    }
-
-    #[test]
-    fn malabo_flags() {
-        assert!(Jurisdiction::GH.ratified_malabo());
-        assert!(!Jurisdiction::NG.ratified_malabo());
     }
 }

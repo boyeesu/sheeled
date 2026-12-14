@@ -11,14 +11,11 @@
 //! statute suggests.
 
 use crate::simple::SimplePack;
-use sheeled_core::{
-    BreachNotification, EntityKind, EntityRule, Jurisdiction, RegulatorInfo, ScoringPolicy,
-    Uncertainty,
-};
+use sheeled_core::{EntityKind, EntityRule, Jurisdiction, ScoringPolicy, Uncertainty};
 
 /// Build the pack.
 pub fn pack() -> SimplePack {
-    SimplePack::builder(Jurisdiction::UG, "ug")
+    SimplePack::builder(Jurisdiction::UG)
         .rule(EntityKind::UgNin, "ug_nin", UG_NIN)
         .rule(EntityKind::UgPhone, "ug_phone_e164", UG_PHONE_E164)
         .rule(EntityKind::UgPhone, "ug_phone_national", UG_PHONE_NATIONAL)
@@ -30,23 +27,6 @@ pub fn pack() -> SimplePack {
             EntityRule::anchored(EntityKind::UgNin),
             EntityRule::format_sufficient(EntityKind::UgPhone),
         ]))
-        .sensitive(EntityKind::UgNin, sheeled_core::Sensitivity::Personal)
-        .breach_notification(BreachNotification {
-            standard: "immediately",
-            statutory_hours: None,
-            guidance_hours: None,
-            note: "Uganda DPPA 2019 s.23: notify the PDPO immediately; no fixed hours.",
-        })
-        .regulator(RegulatorInfo {
-            name: "Personal Data Protection Office (PDPO)".to_string(),
-            law: "Data Protection and Privacy Act 2019 (Cap. 97)".to_string(),
-            in_force_since: "2019-05-03".to_string(),
-            enforcement_note:
-                "Extraterritorial in effect: the PDPO has found against Google and Meta. But \
-                     the regulator cannot impose fines directly, so real exposure runs through \
-                     prosecution."
-                    .to_string(),
-        })
         .uncertainty(Uncertainty {
             entity: EntityKind::UgNin,
             note: "The 14-character NIN begins with a class-and-sex prefix (CM male citizen, \

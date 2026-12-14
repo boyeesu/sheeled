@@ -10,14 +10,11 @@
 //! treat as offering appropriate safeguards.
 
 use crate::simple::SimplePack;
-use sheeled_core::{
-    BreachNotification, EntityKind, EntityRule, Jurisdiction, RegulatorInfo, ScoringPolicy,
-    Uncertainty,
-};
+use sheeled_core::{EntityKind, EntityRule, Jurisdiction, ScoringPolicy, Uncertainty};
 
 /// Build the pack.
 pub fn pack() -> SimplePack {
-    SimplePack::builder(Jurisdiction::RW, "rw")
+    SimplePack::builder(Jurisdiction::RW)
             .rule(EntityKind::RwNationalId, "rw_national_id", RW_NATIONAL_ID)
             .rule(EntityKind::RwPhone, "rw_phone_e164", RW_PHONE_E164)
             .rule(EntityKind::RwPhone, "rw_phone_national", RW_PHONE_NATIONAL)
@@ -28,22 +25,6 @@ pub fn pack() -> SimplePack {
                     EntityRule::format_sufficient(EntityKind::RwPhone),
                 ]),
             )
-            .sensitive(EntityKind::RwNationalId, sheeled_core::Sensitivity::Personal)
-            .breach_notification(BreachNotification {
-                standard: "within 48 hours",
-                statutory_hours: Some(48),
-                guidance_hours: None,
-                note: "Rwanda Law 058/2021 art.43: notify the NCSA within 48 hours of awareness.",
-            })
-            .regulator(RegulatorInfo {
-                name: "National Cyber Security Authority (NCSA)".to_string(),
-                law: "Law No. 058/2021 on the protection of personal data and privacy".to_string(),
-                in_force_since: "2021-10-15".to_string(),
-                enforcement_note:
-                    "Law in force and fully applicable, with mandatory registration and a 48-hour \
-                     breach window, but published enforcement is still thin."
-                        .to_string(),
-            })
             .uncertainty(Uncertainty {
                 entity: EntityKind::RwNationalId,
                 note: "The 16-digit national ID's segment meanings (digit 1 holder status, digits \
@@ -51,8 +32,7 @@ pub fn pack() -> SimplePack {
                        official NIDA specification, and the gender convention is easy to get \
                        backwards. There is no published checksum."
                     .to_string(),
-                source: "https://www.ktpress.rw/2025/06/why-are-rwandans-getting-multiple-national-id-numbers-auditor-general-points-to-a-system-flaw/".to_string(),
-            })
+                source: "https://www.ktpress.rw/2025/06/why-are-rwandans-getting-multiple-national-id-numbers-auditor-general-points-to-a-system-flaw/".to_string()})
         .build()
 }
 

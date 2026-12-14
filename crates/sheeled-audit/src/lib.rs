@@ -35,10 +35,12 @@ pub enum AuditError {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum DecisionKind {
+    /// Nothing sensitive was found.
     Allow,
+    /// Sensitive data was found and the payload was rejected.
     Block,
-    RedactThenAllow,
-    Flag,
+    /// Sensitive data was found and redacted before forwarding.
+    Redacted,
 }
 
 /// A single finding, reduced to what is safe to persist: no raw value.
@@ -59,10 +61,6 @@ pub struct AuditRecord {
     pub ts_ms: u64,
     /// A request id, so a record can be tied to a call without the content.
     pub request_id: String,
-    /// Origin jurisdiction, e.g. "NG".
-    pub jurisdiction: String,
-    /// Destination jurisdiction, if a transfer was evaluated.
-    pub destination: Option<String>,
     pub decision: DecisionKind,
     /// A short reason for a block.
     pub reason: Option<String>,
@@ -82,8 +80,6 @@ pub struct AuditRecord {
 #[derive(Clone, Debug)]
 pub struct AuditEntry {
     pub request_id: String,
-    pub jurisdiction: String,
-    pub destination: Option<String>,
     pub decision: DecisionKind,
     pub reason: Option<String>,
     pub findings: Vec<AuditFinding>,
@@ -137,8 +133,6 @@ impl AuditLog {
             seq,
             ts_ms: entry.ts_ms,
             request_id: entry.request_id,
-            jurisdiction: entry.jurisdiction,
-            destination: entry.destination,
             decision: entry.decision,
             reason: entry.reason,
             findings: entry.findings,
@@ -267,10 +261,8 @@ mod tests {
     fn append_one(log: &mut AuditLog) {
         log.append(AuditEntry {
             request_id: "req-1".to_string(),
-            jurisdiction: "NG".to_string(),
-            destination: Some("KE".to_string()),
             decision: DecisionKind::Block,
-            reason: Some("no lawful basis".to_string()),
+            reason: Some("African personal data was detected".to_string()),
             findings: vec![AuditFinding {
                 entity: "NG_NIN".to_string(),
                 start: 13,

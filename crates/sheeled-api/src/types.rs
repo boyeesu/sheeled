@@ -43,15 +43,6 @@ pub struct GuardrailRequest {
     #[serde(default)]
     pub request_data: serde_json::Value,
 
-    /// The caller's inbound HTTP headers, as forwarded by the gateway.
-    ///
-    /// LiteLLM sends these **in the body** (its `request_headers` field), not as
-    /// HTTP headers on its own call — so a destination header set by a client
-    /// arrives here. Values are only included for headers the guardrail's config
-    /// allowlists (`extra_headers`); others arrive as `"[present]"`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub request_headers: Option<serde_json::Value>,
-
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub litellm_version: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -76,42 +67,6 @@ impl GuardrailRequest {
             }
         }
         out
-    }
-
-    /// The `x-sheeled-destination` value, wherever the gateway put it.
-    ///
-    /// LiteLLM forwards the caller's headers **in the body** under
-    /// `request_headers`, so check there first; a gateway that sets a real HTTP
-    /// header is handled by the caller. Returns the raw string (not yet parsed).
-    pub fn destination_header(&self) -> Option<String> {
-        self.header("x-sheeled-destination")
-    }
-
-    /// The `x-sheeled-origin` value, if a caller supplied one.
-    ///
-    /// The server has a default origin (its startup jurisdiction), but a
-    /// multi-country gateway serves traffic with different origins on one
-    /// instance — a South African transfer and a Nigerian one hit the same
-    /// guardrail. This lets the caller say which jurisdiction the data is being
-    /// processed *from*, so the right policy bundle is consulted.
-    pub fn origin_header(&self) -> Option<String> {
-        self.header("x-sheeled-origin")
-    }
-
-    /// Look up one forwarded header by name (case-insensitive), ignoring the
-    /// `[present]` marker a gateway sends for headers it did not allowlist.
-    fn header(&self, name: &str) -> Option<String> {
-        let obj = self.request_headers.as_ref()?.as_object()?;
-        for (k, v) in obj {
-            if k.eq_ignore_ascii_case(name) {
-                if let Some(s) = v.as_str() {
-                    if s != "[present]" {
-                        return Some(s.trim().to_string());
-                    }
-                }
-            }
-        }
-        None
     }
 }
 
@@ -213,51 +168,29 @@ pub struct GuardrailResponse {
 /// A structured description of why a payload was blocked, for a machine caller.
 ///
 /// The design goal: an agent that receives this can decide what to do next
-/// without parsing prose — retry with consent, redact, route to a local model,
-/// or stop. Fields are additive; new `code` values may appear over time, so a
-/// caller should treat an unknown `code` as "blocked, reason unknown".
+/// without parsing prose — redact, remove the credential, or stop. Fields are
+/// additive; new `code` values may appear over time, so a caller should treat an
+/// unknown `code` as "blocked, reason unknown".
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct BlockDetail {
     /// A stable, machine-readable code. See [`block_code`].
     pub code: String,
     /// A one-line human summary (same intent as `blocked_reason`).
     pub summary: String,
-    /// The transfer being evaluated, e.g. `{"from":"NG","to":"KE"}`; `to` is
-    /// absent when no destination was supplied.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub transfer: Option<TransferPair>,
     /// The entity kinds that triggered the block, deduplicated and sorted.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub entities: Vec<String>,
-    /// Where the rule comes from, when known, e.g. `"NDPA 2023 s.43"`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub rule: Option<String>,
     /// Machine-actionable next steps, in the order a caller should consider them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub remedies: Vec<String>,
 }
 
-/// The jurisdiction pair a transfer decision concerns.
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
-pub struct TransferPair {
-    /// Origin jurisdiction code, e.g. `NG`.
-    #[serde(rename = "from")]
-    pub from: String,
-    /// Destination jurisdiction code, e.g. `KE`, when one was supplied.
-    #[serde(rename = "to", skip_serializing_if = "Option::is_none")]
-    pub to: Option<String>,
-}
-
 /// Stable block codes. A caller branches on these; the human strings may change.
 pub mod block_code {
-    /// A cross-border transfer with no lawful basis (the common case).
-    pub const NO_LAWFUL_BASIS: &str = "SHEELED_NO_LAWFUL_BASIS";
-    /// Transfer to a jurisdiction that does not offer adequate protection.
-    pub const INADEQUATE_DESTINATION: &str = "SHEELED_INADEQUATE_DESTINATION";
-    /// Special-category data moving without the higher bar the law requires.
-    pub const SPECIAL_CATEGORY_TRANSFER: &str = "SHEELED_SPECIAL_CATEGORY_TRANSFER";
-    /// Hard localisation: this jurisdiction forbids the transfer outright.
-    pub const LOCALISATION_REQUIRED: &str = "SHEELED_LOCALISATION_REQUIRED";
+    /// African personal data was detected in the payload.
+    pub const PII_DETECTED: &str = "SHEELED_PII_DETECTED";
+    /// A credential or secret was detected in the payload.
+    pub const SECRET_DETECTED: &str = "SHEELED_SECRET_DETECTED";
     /// Blocked for a reason that does not map to a known code.
     pub const OTHER: &str = "SHEELED_BLOCKED";
 }
@@ -274,21 +207,8 @@ impl GuardrailResponse {
         }
     }
 
-    /// A block, human reason only (no structured detail). Prefer
-    /// [`GuardrailResponse::blocked_with_detail`] so a caller can branch.
-    pub fn blocked(reason: impl Into<String>, findings: Vec<FindingSummary>) -> Self {
-        Self {
-            action: GuardrailAction::Blocked,
-            blocked_reason: Some(reason.into()),
-            block_detail: None,
-            texts: None,
-            structured_messages: None,
-            findings,
-        }
-    }
-
     /// A block carrying both the human reason and the structured detail.
-    pub fn blocked_with_detail(
+    pub fn blocked(
         reason: impl Into<String>,
         detail: BlockDetail,
         findings: Vec<FindingSummary>,
@@ -333,31 +253,6 @@ mod tests {
         assert_eq!(req.input_type, InputType::Request);
         assert_eq!(req.all_texts(), vec!["NIN 13478900989".to_string()]);
         assert!(req.extra.contains_key("unknown_future_field"));
-    }
-
-    #[test]
-    fn reads_destination_from_forwarded_request_headers() {
-        let json = r#"{
-            "input_type": "request",
-            "texts": ["NIN 13478900989"],
-            "request_data": {},
-            "request_headers": {"x-sheeled-destination": "KE", "user-agent": "x"}
-        }"#;
-        let req: GuardrailRequest = serde_json::from_str(json).unwrap();
-        assert_eq!(req.destination_header().as_deref(), Some("KE"));
-    }
-
-    #[test]
-    fn ignores_a_stripped_header_value() {
-        // A gateway that did not allowlist the header sends "[present]".
-        let json = r#"{
-            "input_type": "request",
-            "texts": ["x"],
-            "request_data": {},
-            "request_headers": {"x-sheeled-destination": "[present]"}
-        }"#;
-        let req: GuardrailRequest = serde_json::from_str(json).unwrap();
-        assert_eq!(req.destination_header(), None);
     }
 
     #[test]

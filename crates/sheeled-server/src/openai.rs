@@ -16,7 +16,6 @@ use sheeled_api::types::GuardrailRequest;
 /// `POST /v1/chat/completions`
 pub async fn chat_completions(
     State(state): State<AppState>,
-    headers: axum::http::HeaderMap,
     Json(body): Json<serde_json::Value>,
 ) -> impl IntoResponse {
     let upstream = match &state.config.upstream_base_url {
@@ -43,40 +42,24 @@ pub async fn chat_completions(
     }))
     .expect("constructed request is valid");
 
-    let destination = headers
-        .get("x-sheeled-destination")
-        .and_then(|v| v.to_str().ok())
-        .map(|s| s.trim().to_string())
-        .and_then(|s| sheeled_core::Jurisdiction::from_code(&s))
-        .or_else(|| state.destination());
-
-    let origin = headers
-        .get("x-sheeled-origin")
-        .and_then(|v| v.to_str().ok())
-        .map(|s| s.trim().to_string())
-        .and_then(|s| sheeled_core::Jurisdiction::from_code(&s));
-
-    let outcome = state
-        .guardrail
-        .evaluate_with_origin(&guard_req, destination, origin);
+    let response = state.guardrail.evaluate(&guard_req);
 
     use sheeled_api::types::GuardrailAction;
-    if outcome.response.action == GuardrailAction::Blocked {
+    if response.action == GuardrailAction::Blocked {
         return (
             StatusCode::FORBIDDEN,
             Json(json!({
                 "error": {
-                    "message": outcome
-                        .response
+                    "message": response
                         .blocked_reason
                         .clone()
-                        .unwrap_or_else(|| "blocked by Sheeled policy".to_string()),
-                    // A policy block, not a malformed request — say so, so a
+                        .unwrap_or_else(|| "blocked by Sheeled".to_string()),
+                    // A detection block, not a malformed request — say so, so a
                     // client or agent branches correctly.
-                    "type": "sheeled_policy_block",
-                    "code": outcome.response.block_detail.as_ref().map(|d| d.code.clone()),
-                    "block_detail": outcome.response.block_detail,
-                    "findings": outcome.response.findings,
+                    "type": "sheeled_detection_block",
+                    "code": response.block_detail.as_ref().map(|d| d.code.clone()),
+                    "block_detail": response.block_detail,
+                    "findings": response.findings,
                 }
             })),
         )
@@ -139,20 +122,21 @@ pub async fn chat_completions(
         "request_data": {}
     }))
     .expect("constructed request is valid");
-    let resp_outcome = state
-        .guardrail
-        .evaluate_with_origin(&resp_guard, destination, origin);
+    // The reply is guarded with exactly the same rules as the prompt: a
+    // credential or an African identifier the model returns is as much a
+    // finding as one the caller sent.
+    let resp_outcome = state.guardrail.evaluate(&resp_guard);
 
-    if resp_outcome.response.action == GuardrailAction::Blocked {
+    if resp_outcome.action == GuardrailAction::Blocked {
         return (
             StatusCode::FORBIDDEN,
             Json(json!({
                 "error": {
-                    "message": resp_outcome.response.blocked_reason
-                        .unwrap_or_else(|| "response blocked by Sheeled policy".to_string()),
-                    "type": "sheeled_policy_block",
-                    "code": resp_outcome.response.block_detail.as_ref().map(|d| d.code.clone()),
-                    "block_detail": resp_outcome.response.block_detail,
+                    "message": resp_outcome.blocked_reason
+                        .unwrap_or_else(|| "response blocked by Sheeled".to_string()),
+                    "type": "sheeled_detection_block",
+                    "code": resp_outcome.block_detail.as_ref().map(|d| d.code.clone()),
+                    "block_detail": resp_outcome.block_detail,
                     "stage": "response"
                 }
             })),

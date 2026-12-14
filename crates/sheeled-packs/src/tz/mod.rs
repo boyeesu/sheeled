@@ -9,14 +9,11 @@
 //! on-site enforcement in 2026.
 
 use crate::simple::SimplePack;
-use sheeled_core::{
-    BreachNotification, EntityKind, EntityRule, Jurisdiction, RegulatorInfo, ScoringPolicy,
-    Uncertainty,
-};
+use sheeled_core::{EntityKind, EntityRule, Jurisdiction, ScoringPolicy, Uncertainty};
 
 /// Build the pack.
 pub fn pack() -> SimplePack {
-    SimplePack::builder(Jurisdiction::TZ, "tz")
+    SimplePack::builder(Jurisdiction::TZ)
         .rule(EntityKind::TzNida, "tz_nida", TZ_NIDA)
         .rule(EntityKind::TzPhone, "tz_phone_e164", TZ_PHONE_E164)
         .rule(EntityKind::TzPhone, "tz_phone_national", TZ_PHONE_NATIONAL)
@@ -28,23 +25,6 @@ pub fn pack() -> SimplePack {
             EntityRule::anchored(EntityKind::TzNida),
             EntityRule::format_sufficient(EntityKind::TzPhone),
         ]))
-        .sensitive(EntityKind::TzNida, sheeled_core::Sensitivity::Personal)
-        .breach_notification(BreachNotification {
-            standard: "without undue delay",
-            statutory_hours: None,
-            guidance_hours: Some(72),
-            note: "Tanzania PDPA 2022 s.27(5): no fixed hours; 72h is a working target, not law.",
-        })
-        .regulator(RegulatorInfo {
-            name: "Personal Data Protection Commission (PDPC)".to_string(),
-            law: "Personal Data Protection Act 2022 (Cap. 44)".to_string(),
-            in_force_since: "2023-05-01".to_string(),
-            enforcement_note:
-                "Registration mandatory; enforcement began 9 April 2026, with on-site \
-                     inspections from 31 August 2026. Cross-border transfer requires a permit; \
-                     there is no adequacy or SCC route."
-                    .to_string(),
-        })
         .uncertainty(Uncertainty {
             entity: EntityKind::TzNida,
             note: "The 20-digit NIDA number's segment meanings (an eight-digit date of birth, \

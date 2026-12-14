@@ -11,14 +11,11 @@
 //! personal data on a server in Ethiopia.
 
 use crate::simple::SimplePack;
-use sheeled_core::{
-    BreachNotification, EntityKind, EntityRule, Jurisdiction, RegulatorInfo, ScoringPolicy,
-    Uncertainty,
-};
+use sheeled_core::{EntityKind, EntityRule, Jurisdiction, ScoringPolicy, Uncertainty};
 
 /// Build the pack.
 pub fn pack() -> SimplePack {
-    SimplePack::builder(Jurisdiction::ET, "et")
+    SimplePack::builder(Jurisdiction::ET)
         .rule(EntityKind::EtFayda, "et_fayda", ET_FAYDA)
         .rule(EntityKind::EtPhone, "et_phone_e164", ET_PHONE_E164)
         .rule(EntityKind::EtPhone, "et_phone_national", ET_PHONE_NATIONAL)
@@ -30,23 +27,6 @@ pub fn pack() -> SimplePack {
             EntityRule::anchored(EntityKind::EtFayda),
             EntityRule::format_sufficient(EntityKind::EtPhone),
         ]))
-        .sensitive(EntityKind::EtFayda, sheeled_core::Sensitivity::Personal)
-        .breach_notification(BreachNotification {
-            standard: "within 72 hours",
-            statutory_hours: Some(72),
-            guidance_hours: None,
-            note: "Proclamation 1321/2024 arts.43-44: notify the ECA within 72 hours, and the data subject within 72 hours.",
-        })
-        .regulator(RegulatorInfo {
-            name: "Ethiopian Communications Authority (ECA)".to_string(),
-            law: "Personal Data Protection Proclamation No. 1321/2024".to_string(),
-            in_force_since: "2024-07-24".to_string(),
-            enforcement_note:
-                "Binding on publication, but the implementing directives are unpublished and \
-                     there is no published enforcement yet. Article 22 mandates hard data \
-                     localisation, so a self-hosted guardrail is a direct fit."
-                    .to_string(),
-        })
         .uncertainty(Uncertainty {
             entity: EntityKind::EtFayda,
             note: "The Fayda Identification Number (FIN) is a random 12-digit number that \
