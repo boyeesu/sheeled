@@ -118,6 +118,24 @@ impl SheeledGuardrail {
             .map(|(t, f)| redact(t, f, &policy, &mut map))
             .collect();
 
+        // If nothing was actually rewritten, say so. `RedactMode::Report`
+        // deliberately leaves text alone (it reports what *would* be redacted),
+        // and a payload whose every finding is Report-mode comes back
+        // byte-identical. Claiming GUARDRAIL_INTERVENED then would tell the
+        // caller the payload had been sanitised when the PII is still in it —
+        // the gateway would forward it believing it was clean.
+        //
+        // Reporting NONE with findings is the honest answer: nothing was
+        // changed, and here is what was found. (ext_proc's `redact_response`
+        // has always compared the two and continued when equal; this path did
+        // not.)
+        if rewritten.iter().zip(texts.iter()).all(|(a, b)| a == b) {
+            return GuardrailResponse {
+                findings,
+                ..GuardrailResponse::none()
+            };
+        }
+
         // If the caller sent `texts`, return `texts`; otherwise rewrite the
         // structured messages so LiteLLM can write them back.
         let (texts_out, messages_out) = if req.texts.is_some() {
@@ -284,6 +302,28 @@ mod tests {
             d.entities.iter().any(|e| e == "API_KEY"),
             "{:?}",
             d.entities
+        );
+    }
+
+    #[test]
+    fn report_mode_does_not_claim_to_have_redacted() {
+        // Report mode leaves text alone by design. Reporting
+        // GUARDRAIL_INTERVENED would tell the caller the payload was sanitised
+        // while the identifier is still in it — a gateway would forward it
+        // believing it clean. The honest answer is NONE plus findings.
+        let g = guardrail()
+            .with_enforcement(Enforcement::Redact)
+            .with_mode(RedactMode::Report);
+        let out = g.evaluate(&req(&["Customer NIN 13478900989"]));
+        assert_eq!(
+            out.action,
+            GuardrailAction::None,
+            "nothing was rewritten, so nothing may be claimed",
+        );
+        assert!(out.texts.is_none(), "no rewrite to hand back");
+        assert!(
+            !out.findings.is_empty(),
+            "the finding must still be reported"
         );
     }
 
