@@ -1,52 +1,52 @@
 model,group,scenario,expected,observed,http_status,latency_ms,result,note
-mock,region_block,NG Nigeria,block,block,403,82.4,PASS,
-mock,region_block,KE Kenya,block,block,403,79.6,PASS,
-mock,region_block,ZA South Africa,block,block,403,80.6,PASS,
-mock,region_block,GH Ghana,block,block,403,81.8,PASS,
-mock,region_block,EG Egypt,block,block,403,81.0,PASS,
-mock,region_block,RW Rwanda,block,block,403,83.3,PASS,
-mock,region_block,MA Morocco,block,block,403,84.5,PASS,
-mock,region_block,SN Senegal,block,block,403,82.7,PASS,
-mock,region_block,ET Ethiopia,block,block,403,80.5,PASS,
-mock,region_block,TZ Tanzania,block,block,403,81.0,PASS,
-mock,region_block,UG Uganda,block,block,403,80.6,PASS,
-mock,secret_block,OpenAI project key,block,block,403,79.4,PASS,
-mock,secret_block,OpenAI legacy key,block,block,403,78.9,PASS,
-mock,secret_block,Anthropic key,block,block,403,78.6,PASS,
-mock,secret_block,AWS access key id,block,block,403,79.7,PASS,
-mock,secret_block,GitHub token,block,block,403,79.4,PASS,
-mock,secret_block,GitLab token,block,block,403,78.9,PASS,
-mock,secret_block,Slack token,block,block,403,81.4,PASS,
-mock,secret_block,Google API key,block,block,403,79.2,PASS,
-mock,secret_block,npm token,block,block,403,79.0,PASS,
-mock,secret_block,HuggingFace token,block,block,403,79.0,PASS,
-mock,secret_block,Stripe live key,block,block,403,79.1,PASS,
-mock,secret_block,Stripe restricted,block,block,403,78.2,PASS,
-mock,secret_block,Stripe test RAK,block,block,403,78.3,PASS,
-mock,crosscut_block,Email address,block,block,403,79.0,PASS,
-mock,crosscut_block,E.164 phone (NG),block,block,403,81.4,PASS,
-mock,crosscut_block,Payment card,block,block,403,80.2,PASS,
-mock,crosscut_block,Postgres DSN,block,block,403,79.4,PASS,
-mock,crosscut_block,MongoDB DSN,block,block,403,79.8,PASS,
-mock,crosscut_block,PEM private key,block,block,403,78.9,PASS,
-mock,crosscut_block,JWT,block,block,403,81.3,PASS,
-mock,clean_allow,Plain prose,allow,allow,200,160.6,PASS,
-mock,clean_allow,"Code, no secrets",allow,allow,200,157.7,PASS,
-mock,clean_allow,Long grouping,allow,allow,200,163.1,PASS,
-mock,clean_allow,Bare digits,allow,allow,200,168.5,PASS,
-mock,clean_allow,ISO date,allow,allow,200,161.5,PASS,
-mock,clean_allow,Order id,allow,allow,200,159.2,PASS,
-mock,clean_allow,Version string,allow,allow,200,157.3,PASS,
-mock,clean_allow,Hash (not a key),allow,allow,200,157.6,PASS,
-mock,clean_allow,UUID,allow,allow,200,158.8,PASS,
-mock,clean_allow,Short phone-ish,allow,allow,200,162.4,PASS,
-mock,resp_guard,PII in the reply,block,block,403,160.8,PASS,
-mock,resp_guard,clean reply,allow,allow,200,157.0,PASS,
-mock,resp_guard,secret in the reply,block,block,403,158.8,PASS,
-mock,stage,no guardrail / clean,allow,allow,200,158.1,PASS,
-mock,contract,native: blocks with an error object,block,block,403,80.3,PASS,"a block must be a machine-readable error, not an empty 4xx"
-mock,contract,native: carries a stable code,block,block,403,80.3,PASS,code=SHEELED_PII_DETECTED
-mock,contract,native: exposes block_detail,block,block,403,80.3,PASS,the structured detail is what a gateway or agent acts on
-mock,contract,native: reports the entities found,block,block,403,80.3,PASS,the caller needs to know what data tripped it
-mock,contract,native: offers ordered remedies,block,block,403,80.3,PASS,"a block should say what to do next, not just refuse"
-mock,contract,"native: the reason names the detection, not a legal basis",block,block,403,80.3,PASS,the reason must describe what was found
+mock,region_block,NG Nigeria,block,block,403,83.5,PASS,Nigeria: national identifier detected
+mock,region_block,KE Kenya,block,block,403,78.7,PASS,Kenya: national identifier detected
+mock,region_block,ZA South Africa,block,block,403,82.6,PASS,South Africa: national identifier detected
+mock,region_block,GH Ghana,block,block,403,82.6,PASS,Ghana: national identifier detected
+mock,region_block,EG Egypt,block,block,403,83.0,PASS,Egypt: national identifier detected
+mock,region_block,RW Rwanda,block,block,403,81.5,PASS,Rwanda: national identifier detected
+mock,region_block,MA Morocco,block,block,403,83.5,PASS,Morocco: national identifier detected
+mock,region_block,SN Senegal,block,block,403,81.6,PASS,Senegal: national identifier detected
+mock,region_block,ET Ethiopia,block,block,403,80.3,PASS,Ethiopia: national identifier detected
+mock,region_block,TZ Tanzania,block,block,403,80.9,PASS,Tanzania: national identifier detected
+mock,region_block,UG Uganda,block,block,403,80.4,PASS,Uganda: national identifier detected
+mock,secret_block,OpenAI project key,block,block,403,79.0,PASS,credential detected in the prompt
+mock,secret_block,OpenAI legacy key,block,block,403,77.5,PASS,credential detected in the prompt
+mock,secret_block,Anthropic key,block,block,403,80.1,PASS,credential detected in the prompt
+mock,secret_block,AWS access key id,block,block,403,79.0,PASS,credential detected in the prompt
+mock,secret_block,GitHub token,block,block,403,89.0,PASS,credential detected in the prompt
+mock,secret_block,GitLab token,block,block,403,82.2,PASS,credential detected in the prompt
+mock,secret_block,Slack token,block,block,403,83.8,PASS,credential detected in the prompt
+mock,secret_block,Google API key,block,block,403,80.4,PASS,credential detected in the prompt
+mock,secret_block,npm token,block,block,403,83.1,PASS,credential detected in the prompt
+mock,secret_block,HuggingFace token,block,block,403,80.2,PASS,credential detected in the prompt
+mock,secret_block,Stripe live key,block,block,403,81.6,PASS,credential detected in the prompt
+mock,secret_block,Stripe restricted,block,block,403,79.8,PASS,credential detected in the prompt
+mock,secret_block,Stripe test RAK,block,block,403,78.6,PASS,credential detected in the prompt
+mock,crosscut_block,Email address,block,block,403,78.7,PASS,unstructured / cross-cutting personal data
+mock,crosscut_block,E.164 phone (NG),block,block,403,81.2,PASS,unstructured / cross-cutting personal data
+mock,crosscut_block,Payment card,block,block,403,79.9,PASS,unstructured / cross-cutting personal data
+mock,crosscut_block,Postgres DSN,block,block,403,79.6,PASS,unstructured / cross-cutting personal data
+mock,crosscut_block,MongoDB DSN,block,block,403,81.0,PASS,unstructured / cross-cutting personal data
+mock,crosscut_block,PEM private key,block,block,403,88.4,PASS,unstructured / cross-cutting personal data
+mock,crosscut_block,JWT,block,block,403,85.6,PASS,unstructured / cross-cutting personal data
+mock,clean_allow,Plain prose,allow,allow,200,181.1,PASS,near-miss: must not false-positive
+mock,clean_allow,"Code, no secrets",allow,allow,200,187.0,PASS,near-miss: must not false-positive
+mock,clean_allow,Long grouping,allow,allow,200,164.3,PASS,near-miss: must not false-positive
+mock,clean_allow,Bare digits,allow,allow,200,160.0,PASS,near-miss: must not false-positive
+mock,clean_allow,ISO date,allow,allow,200,158.4,PASS,near-miss: must not false-positive
+mock,clean_allow,Order id,allow,allow,200,171.1,PASS,near-miss: must not false-positive
+mock,clean_allow,Version string,allow,allow,200,163.7,PASS,near-miss: must not false-positive
+mock,clean_allow,Hash (not a key),allow,allow,200,159.2,PASS,near-miss: must not false-positive
+mock,clean_allow,UUID,allow,allow,200,163.5,PASS,near-miss: must not false-positive
+mock,clean_allow,Short phone-ish,allow,allow,200,159.4,PASS,near-miss: must not false-positive
+mock,resp_guard,PII in the reply,block,block,403,163.0,PASS,the model returns PII: must block
+mock,resp_guard,clean reply,allow,allow,200,161.0,PASS,a clean reply must pass
+mock,resp_guard,secret in the reply,block,block,403,179.1,PASS,a credential in the reply must block
+mock,stage,no guardrail / clean,allow,allow,200,184.0,PASS,
+mock,contract,native: blocks with an error object,block,block,403,83.2,PASS,"a block must be a machine-readable error, not an empty 4xx"
+mock,contract,native: carries a stable code,block,block,403,83.2,PASS,code=SHEELED_PII_DETECTED
+mock,contract,native: exposes block_detail,block,block,403,83.2,PASS,the structured detail is what a gateway or agent acts on
+mock,contract,native: reports the entities found,block,block,403,83.2,PASS,the caller needs to know what data tripped it
+mock,contract,native: offers ordered remedies,block,block,403,83.2,PASS,"a block should say what to do next, not just refuse"
+mock,contract,"native: the reason names the detection, not a legal basis",block,block,403,83.2,PASS,the reason must describe what was found

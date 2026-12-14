@@ -106,28 +106,39 @@ obeys.
 
 ## Reading the results
 
-**603/603 passed** — 67 scenarios on each of nine providers: `gpt-4o-mini`,
+**495/495 passed** — 55 scenarios on each of nine providers: `gpt-4o-mini`,
 `claude-haiku`, `gemini-flash`, `llama-3.3-70b`, `deepseek-chat`,
 `qwen-2.5-72b`, `mistral-small`, `gpt-4.1-mini` and `claude-sonnet`. No scenario
-returned an error verdict, and one transport retry was needed across the run.
-
-That run predates the refocus to detection-only, so the recorded CSVs and the
-charts below still carry the old cross-border/domestic groups. The counts on
-this page describe the suite as it now is; the results are a historical record.
-Re-run against real providers to regenerate them.
+returned an error verdict; four transport retries were needed across the run,
+none of which became a scored failure.
 
 ![Scenario results by group and model](scenarios.svg)
 
 ![Latency](latency.svg)
 
 The latency chart is split deliberately. A **blocked** call never reaches the
-model: the guard decides locally, and the median block is **17 ms** against a
-provider whose median allow is **2.2 s** (p95 ~9.7 s). The guardrail's cost on
-the allow path is the difference between the two bars, not the height of the
-second one — what you are looking at there is the model's own time.
+model: the guard decides locally, and the median block is **13 ms** against a
+provider whose median allow is **2.7 s**. The guardrail's cost on the allow path
+is the difference between the two bars, not the height of the second one — what
+you are looking at there is the model's own time.
 
 Recorded as `results_real.csv` (the nine-provider run above) and
-`results_mock.csv` (the offline gate). Both are the raw CSV the suite writes.
+`results_mock.csv` (the offline gate, 51 scenarios). Both are the raw CSV the
+suite writes.
+
+### One way this suite can lie to you
+
+A gateway only runs a guardrail that the request names. If a scenario names one
+the gateway does not know, the request is proxied **unguarded** — and a "block"
+scenario then passes because nothing inspected it. That is a false *pass*, and it
+looks identical to success.
+
+It happened here: a refactor reordered a dataclass field, every scenario's
+free-text note became its guardrail name, and a run reported 198/495 with every
+detection scenario *allowed*. The numbers were meaningless in both directions.
+The suite now refuses to run on the gateway surface if any scenario names no
+guardrail, and the offline gate asserts the names it uses exist in the shipped
+example config.
 
 ## Regenerating the charts
 
