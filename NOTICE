@@ -14,10 +14,10 @@ You may obtain a copy of the License at
 Attribution and prior art
 -------------------------------------------------------------------------------
 
-Sheeled's identity-number formats, checksum algorithms and compliance rules
-were compiled from public primary sources (linked inline in the source and in
-docs/compliance/). In particular, the following openly licensed community work
-informed the format coverage and is gratefully acknowledged:
+Sheeled's identity-number formats and checksum algorithms were compiled from
+public primary sources (linked inline in the source). In particular, the
+following openly licensed community work informed the format coverage and is
+gratefully acknowledged:
 
   - guardrails-african-pii (MIT) by kingztech2019
     https://github.com/kingztech2019/guardrails-african-pii
@@ -57,5 +57,3 @@ deployments that train or ship one must carry these attributions too.
   clean. No CC-BY-NC corpus (e.g. MasakhaNER) is used.
 
 See `training/README.md` for the exact pipeline and licence boundaries.
-
-Sheeled is not legal advice. See docs/compliance/disclaimer.md.

@@ -1,7 +1,11 @@
 # sheeled (npm)
 
-> A guardrail for AI in Africa — detect African PII and enforce per-country
-> data-protection and cross-border transfer rules in front of any AI gateway.
+<p align="center">
+  <img src="https://raw.githubusercontent.com/boyeesu/sheeled/main/assets/sheeled-logo.png" alt="Sheeled — a guardrail for AI in Africa" width="360">
+</p>
+
+> A guardrail for AI in Africa — detect African PII and leaked secrets in front
+> of any AI gateway.
 
 This package installs the prebuilt **`sheeled`** CLI and **`sheeled-server`**
 binary for your platform. It is a thin launcher: the real work is the Rust
@@ -24,12 +28,11 @@ sheeled scan "Customer NIN 13478900989, account 0123456785, phone +2348021234567
 # Redact it
 sheeled redact "NIN 13478900989 account 0123456785"
 
-# Evaluate a cross-border transfer (offline Rego policy)
-sheeled check --from NG --to KE
-# -> { "decision": "BLOCK", "reason": "no lawful basis for transfer" }
+# Detect a credential — matched on format, any surface
+sheeled scan "key sk-proj-AbCd1234EfGh5678IjKl9012MnOp"
 
 # Run the guardrail server
-sheeled-server --bind 0.0.0.0:8081 --origin NG
+sheeled-server --bind 0.0.0.0:8081 --enforcement block
 ```
 
 See the [main README](https://github.com/boyeesu/sheeled#readme) for the full
@@ -41,11 +44,11 @@ OpenAI-compatible proxy, the Envoy `ext_proc` service, and the country packs.
 The binary is also a server. To guard a Node app, point it at `sheeled-server`:
 
 ```js
-// Start once: `sheeled-server --origin NG --destination KE`
+// Start once: `sheeled-server --bind 0.0.0.0:8081`
 const res = await fetch('http://localhost:8081/evaluate', {
   method: 'POST',
   headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ text: userInput, destination: 'KE' }),
+  body: JSON.stringify({ text: userInput }),
 });
 const decision = await res.json();      // { count, findings: [...] }
 ```

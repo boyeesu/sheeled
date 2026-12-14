@@ -42,10 +42,10 @@ decided by other maintainers.
 
 ## A note on subject matter
 
-Sheeled encodes laws that restrict the movement of personal data, and its
-content-safety lexicons include fraud and abuse patterns. Discussing this
+Sheeled recognises African personal-data formats drawn from national law, and
+its content-safety lexicons include fraud and abuse patterns. Discussing this
 material is not an endorsement of it. A contributor is never responsible for the
-content of a statute, a regulator's rule, or a phrase in a lexicon they helped
+content of a statute, a regulation, or a phrase in a lexicon they helped
 encode.
 
 ## Attribution

@@ -1,8 +1,7 @@
 # A minimal Sheeled deployment alongside a gateway's upstream.
 #
 # Sheeled runs as a sidecar: it never sends prompt content anywhere except the
-# upstream you configure, which is what makes it usable under African data
-# localisation rules.
+# upstream you configure.
 services:
   sheeled:
     build:

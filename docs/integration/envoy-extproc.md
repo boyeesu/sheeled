@@ -10,7 +10,6 @@ now called Agent Router. It runs as a gRPC sidecar.
 sheeled-server \
   --bind 0.0.0.0:8081 \
   --ext-proc-bind 0.0.0.0:8083 \
-  --origin NG \
   --ext-proc-guard-responses
 ```
 
@@ -54,7 +53,7 @@ value split across chunks is seen whole before it is rewritten.
 1. Envoy opens a bidirectional gRPC stream and sends `request_headers`, then
    `request_body` chunks.
 2. Sheeled buffers the body until `end_of_stream`.
-3. It scans and evaluates policy. On a block it answers with an
+3. It scans the buffered body. On a block it answers with an
    `ImmediateResponse` (HTTP 403); otherwise it replies `Continue`.
 4. If response guarding is enabled, Sheeled buffers `response_body` chunks the
    same way and, at `end_of_stream`, redacts PII out of the body. Responses are
@@ -63,8 +62,8 @@ value split across chunks is seen whole before it is rewritten.
 
 ## What is and is not guarded
 
-- **Request bodies: guarded.** This is where a prompt carrying PII, headed for
-  a foreign model, is stopped.
+- **Request bodies: guarded.** This is where a prompt carrying a national ID, an
+  account number or a live credential is stopped.
 - **Response bodies: guarded when `--ext-proc-guard-responses` is set.** They
   are redacted (masked, or removed, following `--mode`), never blocked. This
   catches a model that echoes PII back, or emits data it should not. A

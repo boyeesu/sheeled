@@ -63,21 +63,17 @@ project. A pack is small and mostly declarative:
    checksum where one exists (`crates/sheeled-checksum`), and an anchor keyword
    so the value is only reported with context. Mark anything you cannot confirm
    as low-confidence rather than dropping it silently.
-3. **Transfer regime.** Encode the cross-border rule as Rego in
-   `crates/sheeled-policy` (`policies/`). Cite the statute. If you model an
-   adequacy assumption (as we do for Malabo), say so explicitly in a comment —
-   label a judgement call as a judgement call.
-4. **Breach duty.** Fill in `BreachNotification` with the law's own standard and
-   the statutory clock. `None` means the jurisdiction has no general duty — a
-   real and reportable answer.
-5. **Tests.** Every identifier needs a positive and a negative fixture, and the
+3. **Anchors and suppression.** Decide which entities need a context keyword to
+   fire and which stand on their own (a checksum, a distinctive prefix). Put the
+   keyword lists in the pack's `anchors()`.
+4. **Tests.** Every identifier needs a positive and a negative fixture, and the
    checksum needs a known-bad value. Run `cargo test -p sheeled-packs`.
-6. **Docs.** Add a row to the coverage table in `README.md` and any nuance to
-   `docs/policy.md` and `docs/compliance/disclaimer.md`.
+5. **Docs.** Add a row to the coverage table in `README.md`, and any nuance to
+   [`docs/ner-and-content.md`](docs/ner-and-content.md).
 
-**Cite your sources.** Every format and every legal rule should trace to a named
-source (a statute, a regulator circular, an ISO/SWIFT spec). If you inferred
-something, write "inferred from …" — do not present a guess as a citation.
+**Cite your sources.** Every format should trace to a named source (a statute,
+a national standards body, an ISO/SWIFT spec). If you inferred something, write
+"inferred from …" — do not present a guess as a citation.
 
 ## Reporting a false positive or false negative
 

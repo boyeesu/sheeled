@@ -45,7 +45,7 @@ body:
     attributes:
       label: How did you run it?
       options:
-        - CLI (sheeled scan/redact/check)
+        - CLI (sheeled scan/redact/content)
         - HTTP API (/evaluate)
         - LiteLLM Generic Guardrail
         - OpenAI-compatible proxy

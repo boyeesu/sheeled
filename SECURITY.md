@@ -24,28 +24,27 @@ ask us not to.
 Sheeled is a privacy control, so its threat model is wider than "does it crash".
 We treat all of the following as security issues:
 
-- **Detection bypass** — crafted or ordinary input that carries African PII the
-  engine should catch but does not, especially where the miss causes an unlawful
-  transfer decision to return `ALLOW`.
+- **Detection bypass** — crafted or ordinary input that carries African PII or a
+  credential the engine should catch but does not, especially a miss that lets
+  personal data or a secret reach an upstream model unguarded.
 - **False positive that blocks legitimate traffic** at scale, where an attacker
   can trigger it deliberately (a denial-of-service on the guardrail).
-- **Policy-engine flaws** — a Rego rule that returns the wrong decision, an
-  input that makes the decision depend on something it should not, or a way to
-  make the engine fail **open** rather than closed.
+- **An enforcement path that fails open** — anything that makes a detection
+  *not* block, redact or report when it should, or a configuration where the
+  guardrail reports success while passing the payload through untouched.
 - **Audit-log integrity** — anything that lets a decision be altered, reordered,
   deleted, or forged without breaking the hash chain or the Ed25519 signature,
   or that leaks raw personal data into the log (which stores only kinds and
   spans by design).
 - **Memory-safety or panic** in the Rust core reachable from untrusted input.
-- **Request smuggling / header confusion** in the OpenAI-proxy or HTTP surfaces,
-  including the `x-sheeled-destination` header.
+- **Request smuggling / header confusion** in the OpenAI-proxy or HTTP surfaces.
 - **Secrets in logs or responses** — e.g. an upstream API key echoed to a client.
 
 ## Not in scope
 
-- The accuracy of a statutory rule or the adequacy of a lexicon. If a rule is
-  wrong *legally*, that is a documentation/coverage issue — open a normal issue
-  with a citation.
+- The accuracy of a statutory citation or the adequacy of a lexicon. If a
+  citation is wrong, that is a documentation/coverage issue — open a normal
+  issue with the correct source.
 - Known, documented limitations (for example, an identifier we cannot confirm
   and therefore flag as low-confidence).
 - Findings that require a modified binary or a compromised host.

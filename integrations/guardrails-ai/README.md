@@ -54,7 +54,7 @@ The tests run against a live `sheeled-server`. Point `SHEELED_URL` at one, or
 start one on the default port; the tests skip cleanly if no server is reachable.
 
 ```sh
-sheeled-server --bind 127.0.0.1:8081 --origin NG &
+sheeled-server --bind 127.0.0.1:8081 &
 python3 -m pytest integrations/guardrails-ai/tests -v
 ```
 

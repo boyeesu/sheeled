@@ -96,7 +96,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      # The acceptance suite is the behavioural gate: 63 scenarios covering
+      # The acceptance suite is the behavioural gate: 51 scenarios covering
       # per-jurisdiction detection, secret
       # formats, cross-cutting PII, response-side guarding, and the near-misses
       # that must NOT fire.

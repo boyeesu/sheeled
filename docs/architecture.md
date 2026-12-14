@@ -21,9 +21,8 @@
         ┌───────────────┼────────────────┐
         ▼               ▼                ▼
    ┌─────────┐    ┌───────────┐    ┌──────────┐
-   │ redact  │    │  policy   │    │  audit   │
-   │ (Rego-  │    │  (Rego)   │    │          │
-   │ free)   │    │           │    │          │
+   │ block / │    │  redact   │    │  audit   │
+   │ observe │    │           │    │          │
    └─────────┘    └───────────┘    └──────────┘
 ```
 
@@ -31,6 +30,11 @@ The central design decision is that **a detector never returns a trusted
 finding**. It returns *candidates carrying evidence*, and one resolver decides
 what is real. This is what keeps checksum evidence, structural evidence and
 context evidence comparable in a single place.
+
+Findings then drive one of three actions, chosen by `--enforcement`: **block**
+(reject the payload), **redact** (rewrite it), or **observe** (report and pass
+through). Every action is decided from what was *found* — there is no origin or
+destination input, and no policy stage between the resolver and the actor.
 
 ## Why evidence, not verdicts
 
@@ -59,7 +63,6 @@ scoring policy — rather than being spread across detectors.
 | `sheeled-anchor` | Context-keyword anchoring |
 | `sheeled-engine` | Wires detectors → anchors → resolver; de-duplicates |
 | `sheeled-redact` | Masking and reversible pseudonymisation |
-| `sheeled-policy` | Embedded Rego evaluator |
 | `sheeled-packs` | Country packs |
 
 ## Country packs
@@ -71,15 +74,15 @@ fn code(&self) -> Jurisdiction;
 fn detectors(&self) -> Vec<Box<dyn Detector>>;
 fn scoring(&self) -> ScoringPolicy;
 fn anchors(&self) -> Vec<(EntityKind, Vec<&'static str>)>;
-fn sensitive_categories(&self) -> Vec<SensitivityRule>;
-fn transfer_policy(&self) -> PolicyRef;
-fn breach_notification(&self) -> Option<BreachNotification>;
-fn regulator(&self) -> RegulatorInfo;
 fn uncertainties(&self) -> Vec<Uncertainty>;
 ```
 
-Adding a country means adding a module under `sheeled-packs/src/<code>/` and a
-Rego bundle under `policies/<code>/`. No core changes.
+Five methods, all about recognising a country's identifiers. A pack declares no
+legal behaviour, so it cannot disagree with the engine about what a finding
+means — it only decides what counts as a finding.
+
+Adding a country means adding a module under `sheeled-packs/src/<code>/` and
+registering it in `sheeled-packs/src/lib.rs`. No core changes.
 
 ## Uncertainty
 

@@ -11,16 +11,19 @@ the user actually say".
   "seq": 0,
   "ts_ms": 1796675258124,
   "request_id": "req-abc-123",
-  "jurisdiction": "NG",
-  "destination": "KE",
   "decision": "BLOCK",
-  "reason": "no lawful basis for transfer",
+  "reason": "African personal data was detected",
   "findings": [{"entity": "NG_NIN", "start": 13, "end": 24, "confidence": "medium"}],
   "prev_hash": "",
   "hash": "fdf6898d...",
   "signature": "4f232e2e..."
 }
 ```
+
+`decision` is one of `ALLOW`, `BLOCK` or `REDACTED`: nothing was found, something
+was found and the payload was rejected, or something was found and redacted
+before forwarding. The record carries no jurisdiction and no destination,
+because the decision does not depend on either.
 
 Note what is **not** there: the matched value. A record stores the entity kind
 and the span, never the NIN, account number or phone number itself. This is a

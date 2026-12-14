@@ -32,7 +32,7 @@ cargo test -p sheeled-ner --features onnx
 - [ ] Tests added or updated, and they fail without this change.
 - [ ] `cargo fmt`, `clippy -D warnings`, and `cargo test` all pass locally.
 - [ ] New detection logic has **positive *and* negative** fixtures.
-- [ ] Each identifier format and legal rule cites a **named source**.
+- [ ] Each identifier format cites a **named source**.
 - [ ] No **real** personal data in code, tests, or fixtures (synthetic only).
 - [ ] Docs updated if behaviour or coverage changed (README, `docs/`).
 - [ ] No new heavyweight dependency without justification above.

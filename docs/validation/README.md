@@ -19,20 +19,19 @@ generated from its CSV output.
 
 ## What the suite asserts
 
-63 scenarios. They are grouped by the claim each one makes, and every group
+51 scenarios. They are grouped by the claim each one makes, and every group
 contains the near-misses that must **not** fire — a detector that fires on
 everything would pass a suite of only positive cases.
 
 | Group | Scenarios | Claim |
 |---|---|---|
-| Cross-border PII | 11 | Personal data from each covered jurisdiction, sent to a model abroad with no lawful basis, is blocked |
-| Domestic PII | 11 | The same data, processed inside its own jurisdiction, is allowed |
+| African PII | 11 | Personal data from each covered jurisdiction is caught and blocked |
 | Secrets & credentials | 13 | A credential is caught on its format alone — no context, no model, no country |
-| Cross-cutting PII | 7 | Unstructured data (email, phone, payment card, names, addresses) is caught |
-| Response-side guard | 4 | PII or a secret the **model returns** is guarded as heavily as PII in the prompt |
+| Cross-cutting PII | 7 | Unstructured data (email, phone, payment card, names, addresses, DSNs, keys) is caught |
+| Response-side guard | 3 | PII or a secret the **model returns** is guarded as heavily as PII in the prompt |
 | Clean / near-miss | 10 | Lookalike strings — an ISO date, an order id, a plain number — do not false-positive |
-| Guard stages | 1–8 | Pre-call vs post-call selection behaves as configured |
-| Block contract | 6–8 | A block is machine-actionable: a stable code, the entities, the transfer pair, ordered remedies |
+| Guard stages | 1–8 | Which guard runs pre-call vs post-call behaves as the gateway configured |
+| Block contract | 6–8 | A block is machine-actionable: a stable code, the entities, ordered remedies |
 
 The suite runs against two surfaces, and the two surfaces are genuinely
 different products:
@@ -44,8 +43,8 @@ different products:
   matches what Sheeled's own surface produced. That cross-check is what makes a
   silently-dropped code detectable rather than invisible.
 * **Sheeled's own `/v1` proxy** carries the full contract: code, entities,
-  spans, transfer pair, ordered remedies. It also runs Sheeled's own extraction,
-  so it sees every content shape.
+  spans, ordered remedies. It also runs Sheeled's own extraction, so it sees
+  every content shape.
 
 `--surface direct` selects the native proxy. It is the surface the CI gate uses,
 because it needs no gateway and it is where the contract lives. The only group
@@ -57,7 +56,7 @@ that does not exist on that surface.
 ## Running it
 
 **Offline (the CI gate).** No API key, no network, no cost — so it gates every
-push. Builds the server, starts a stub provider, runs all 63 scenarios:
+push. Builds the server, starts a stub provider, runs all 51 scenarios:
 
 ```sh
 bash tests/acceptance/ci_gateway.sh
@@ -111,6 +110,11 @@ obeys.
 `claude-haiku`, `gemini-flash`, `llama-3.3-70b`, `deepseek-chat`,
 `qwen-2.5-72b`, `mistral-small`, `gpt-4.1-mini` and `claude-sonnet`. No scenario
 returned an error verdict, and one transport retry was needed across the run.
+
+That run predates the refocus to detection-only, so the recorded CSVs and the
+charts below still carry the old cross-border/domestic groups. The counts on
+this page describe the suite as it now is; the results are a historical record.
+Re-run against real providers to regenerate them.
 
 ![Scenario results by group and model](scenarios.svg)
 

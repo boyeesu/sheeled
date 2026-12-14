@@ -56,10 +56,10 @@ recorded here because it will bite again if the family layout is ever restored.
 
 ## Why not WASM or a JS port?
 
-Sheeled is a Rust engine with an embedded Rego policy engine and (optionally) an
-ONNX runtime. Shipping it as native binaries keeps a single source of truth and
-avoids a second, drifting implementation. The npm package is **only a
-distribution channel** — it does not reimplement any detection or policy logic.
+Sheeled is a Rust engine with (optionally) an ONNX runtime. Shipping it as
+native binaries keeps a single source of truth and avoids a second, drifting
+implementation. The npm package is **only a distribution channel** — it does not
+reimplement any detection logic.
 
 ## How resolution works
 
@@ -122,22 +122,22 @@ publish, and there is no half-published family to reason about.
 | `0.2.0` | all five platforms, as a family of six packages; binaries still non-executable |
 | `0.2.1` | the `chmod +x` fix, so the binaries actually run |
 | `0.3.0` | **the single-package model**: one `sheeled`, all five platforms inside it |
-| `0.3.1` | **current** — guards the model's reply with the request's transfer context (a credential or PII the model returned could cross a border unguarded in `0.3.0` and earlier) |
+| `0.3.1` | **current** — the server's OpenAI-compatible proxy also guards the model's reply (a credential or PII the model returned was not scanned in `0.3.0` and earlier) |
 
 `0.1.0` and `0.2.0` install but fail with `EACCES` on macOS and Linux; use
-`0.3.0` or later. Before `0.3.1`, `sheeled-server`'s OpenAI-compatible proxy
-evaluated responses with no destination, so a reply looked domestic and any PII
-or credential in it was allowed through. The CLI (`sheeled scan`, `redact`,
-`check`) was never affected — only the proxy. The registry has no way to
-republish a version, so each fix goes out as a new one.
+`0.3.0` or later. Before `0.3.1`, `sheeled-server`'s OpenAI-compatible proxy only
+scanned the request, so a reply that contained PII or a credential was passed
+back to the caller unchecked. The CLI (`sheeled scan`, `redact`) was never
+affected — only the proxy. The registry has no way to republish a version, so
+each fix goes out as a new one.
 
 The difference is directly observable, against a stub upstream that returns PII
-in its reply, with `--origin NG --destination KE`:
+in its reply:
 
 | Version | A reply containing `Customer NIN 13478900989, account 0123456785.` |
 |---|---|
 | `0.3.0` | **allowed** — the string is returned to the caller |
-| `0.3.1` | **blocked** — `SHEELED_NO_LAWFUL_BASIS`, entities `NG_NIN`, `NG_NUBAN` |
+| `0.3.1` | **blocked** — the reply is scanned and the PII in it is caught |
 
 The **packaging model changed at 0.3.0**: earlier versions were a family of six
 `sheeled-<platform>` packages. Those five are deleted from the registry; the
