@@ -163,6 +163,47 @@ fn proxy_app(upstream: &str) -> axum::Router {
     sheeled_server::routes::router(state)
 }
 
+/// A proxy whose enforcement is redaction rather than the default block.
+fn redacting_proxy_app(upstream: &str) -> axum::Router {
+    let config = ServerConfig {
+        upstream_base_url: Some(upstream.to_string()),
+        enforcement: sheeled_api::Enforcement::Redact,
+        ..ServerConfig::default()
+    };
+    let state = AppState::new(config).expect("state builds");
+    sheeled_server::routes::router(state)
+}
+
+/// An upstream that records the last request body it was sent, so a test can
+/// assert what the *model* actually received.
+async fn recording_upstream(
+    reply: &'static str,
+) -> (String, std::sync::Arc<std::sync::Mutex<Option<String>>>) {
+    use axum::routing::post;
+    let seen = std::sync::Arc::new(std::sync::Mutex::new(None));
+    let sink = seen.clone();
+    let app = axum::Router::new().route(
+        "/v1/chat/completions",
+        post(move |axum::Json(body): axum::Json<serde_json::Value>| {
+            let sink = sink.clone();
+            async move {
+                *sink.lock().unwrap() = Some(body.to_string());
+                axum::Json(serde_json::json!({
+                    "id": "stub", "object": "chat.completion", "model": "stub",
+                    "choices": [{"index": 0, "finish_reason": "stop",
+                                 "message": {"role": "assistant", "content": reply}}]
+                }))
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (format!("http://{addr}"), seen)
+}
+
 fn chat_req() -> Request<Body> {
     Request::builder()
         .method("POST")
@@ -228,4 +269,72 @@ async fn a_clean_reply_passes() {
     let upstream = stub_upstream("The quarterly plan is on track.").await;
     let resp = proxy_app(&upstream).oneshot(chat_req()).await.unwrap();
     assert_eq!(resp.status(), StatusCode::OK);
+}
+
+// ---------------------------------------------------------------------------
+// Redaction through the proxy.
+//
+// `--enforcement redact` must actually redact. It did not: the proxy handled a
+// `Blocked` decision and ignored `GuardrailIntervened`, so the prompt went
+// upstream with the personal data intact and the reply came back unredacted.
+// The flag promised the opposite of what happened, silently.
+// ---------------------------------------------------------------------------
+
+fn chat_req_with(content: &str) -> Request<Body> {
+    Request::builder()
+        .method("POST")
+        .uri("/v1/chat/completions")
+        .header("content-type", "application/json")
+        .body(Body::from(
+            serde_json::json!({
+                "model": "stub",
+                "messages": [{"role": "user", "content": content}]
+            })
+            .to_string(),
+        ))
+        .unwrap()
+}
+
+#[tokio::test]
+async fn redaction_reaches_the_upstream_redacted() {
+    let (upstream, seen) = recording_upstream("Acknowledged.").await;
+    let resp = redacting_proxy_app(&upstream)
+        .oneshot(chat_req_with("Customer NIN 13478900989"))
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+
+    let sent = seen.lock().unwrap().clone().expect("upstream was called");
+    assert!(
+        !sent.contains("13478900989"),
+        "the model must not receive the identifier: {sent}",
+    );
+    assert!(
+        sent.contains("[NG_NIN]"),
+        "expected a redacted prompt: {sent}"
+    );
+}
+
+#[tokio::test]
+async fn redaction_reaches_the_caller_redacted() {
+    let upstream = stub_upstream("Customer NIN 13478900989.").await;
+    let resp = redacting_proxy_app(&upstream)
+        .oneshot(chat_req())
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+
+    let body = body_json(resp).await;
+    let content = body["choices"][0]["message"]["content"]
+        .as_str()
+        .unwrap_or_default()
+        .to_string();
+    assert!(
+        !content.contains("13478900989"),
+        "the caller must not receive the identifier: {content}",
+    );
+    assert!(
+        content.contains("[NG_NIN]"),
+        "expected a redacted reply: {content}"
+    );
 }

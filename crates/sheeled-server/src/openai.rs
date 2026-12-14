@@ -66,6 +66,23 @@ pub async fn chat_completions(
             .into_response();
     }
 
+    // 1b. A redaction decision must actually reach the model redacted. The
+    // guardrail returns the rewritten segments for exactly this case; write them
+    // back onto the message rows before forwarding. Without this,
+    // `--enforcement redact` silently behaved like `observe` on this surface —
+    // the prompt went to the provider with the personal data still in it.
+    let body = match response.action {
+        GuardrailAction::GuardrailIntervened => match &response.texts {
+            Some(rewritten) => {
+                let mut rewritten_body = body.clone();
+                apply_rewrites(&mut rewritten_body, rewritten);
+                rewritten_body
+            }
+            None => body,
+        },
+        _ => body,
+    };
+
     // 2. Forward upstream.
     let api_key = std::env::var(&state.config.upstream_api_key_env).ok();
     let mut outbound = state
@@ -110,21 +127,15 @@ pub async fn chat_completions(
 
     // 3. Guard the response on the way back.
     //
-    // The same transfer context as the request must be carried here. A response
-    // is data leaving the provider for the caller, and the policy is
-    // transfer-based: evaluating it with no destination makes every response
-    // look domestic, so PII the model returns is silently allowed. That is the
-    // mirror image of the leak this proxy exists to stop — the request is
-    // guarded going out, and the reply must be guarded coming back.
+    // The reply is held to the same rule as the prompt: a credential or an
+    // African identifier the model *returns* is as much a finding as one the
+    // caller sent, and this is the path that would otherwise leak it.
     let resp_guard: GuardrailRequest = serde_json::from_value(json!({
         "input_type": "response",
         "texts": extract_completion_text(&payload),
         "request_data": {}
     }))
     .expect("constructed request is valid");
-    // The reply is guarded with exactly the same rules as the prompt: a
-    // credential or an African identifier the model returns is as much a
-    // finding as one the caller sent.
     let resp_outcome = state.guardrail.evaluate(&resp_guard);
 
     if resp_outcome.action == GuardrailAction::Blocked {
@@ -144,7 +155,57 @@ pub async fn chat_completions(
             .into_response();
     }
 
+    // A redaction decision on the reply means the caller must get the redacted
+    // text, not what the provider sent.
+    let payload = match resp_outcome.action {
+        GuardrailAction::GuardrailIntervened => match &resp_outcome.texts {
+            Some(rewritten) => {
+                let mut rewritten_payload = payload.clone();
+                if let Some(first) = rewritten.first() {
+                    if let Some(msg) = rewritten_payload
+                        .get_mut("choices")
+                        .and_then(|c| c.get_mut(0))
+                        .and_then(|c| c.get_mut("message"))
+                        .and_then(|m| m.as_object_mut())
+                    {
+                        msg.insert("content".to_string(), json!(first));
+                    }
+                }
+                rewritten_payload
+            }
+            None => payload,
+        },
+        _ => payload,
+    };
+
     (status, Json(payload)).into_response()
+}
+
+/// Write rewritten text segments back onto an OpenAI chat body's message rows,
+/// in the order [`extract_prompt_texts`] emits them.
+///
+/// The two must stay in lockstep: this walks the same string-content fields, in
+/// the same order, so segment *n* belongs to the *n*th row. A row that carries
+/// something other than a plain string (a content-part array, a tool call) is
+/// left untouched rather than guessed at — the segments for it are still
+/// scanned, and a mismatch here would corrupt the payload rather than leak it.
+fn apply_rewrites(body: &mut serde_json::Value, rewritten: &[String]) {
+    let mut idx = 0usize;
+    let Some(messages) = body.get_mut("messages").and_then(|m| m.as_array_mut()) else {
+        return;
+    };
+    for msg in messages.iter_mut() {
+        let Some(obj) = msg.as_object_mut() else {
+            continue;
+        };
+        let is_plain_string = obj.get("content").map(|c| c.is_string()).unwrap_or(false);
+        if is_plain_string {
+            if let Some(new) = rewritten.get(idx) {
+                obj.insert("content".to_string(), json!(new));
+            }
+            idx += 1;
+        }
+    }
 }
 
 /// Pull every text segment worth inspecting out of an OpenAI chat body.
