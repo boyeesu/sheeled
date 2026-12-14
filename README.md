@@ -174,7 +174,7 @@ data replaced, and `observe` reports the findings without acting.
 | **EG** | Law 151/2020 | 14-digit national ID, phone, Meeza |
 
 **Tier 2:** Rwanda (16-digit national ID, phone), Morocco (CIN, phone), Senegal
-(CNI, phone), Ethiopia (Fayda FIN, phone), Tanzania (NIDA, phone), Uganda
+(NIN, phone), Ethiopia (Fayda FIN, phone), Tanzania (NIDA, phone), Uganda
 (NIN, phone).
 
 Eleven packs in total. A pack is a country's **personal-data formats** — the

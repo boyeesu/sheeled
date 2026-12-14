@@ -114,7 +114,7 @@ publish, and there is no half-published family to reason about.
 
 ### Publish status
 
-`latest` is **0.4.0**, the single `sheeled` package.
+`latest` is **0.4.1**, the single `sheeled` package.
 
 | Version | What it is |
 |---|---|
@@ -123,15 +123,24 @@ publish, and there is no half-published family to reason about.
 | `0.2.1` | the `chmod +x` fix, so the binaries actually run |
 | `0.3.0` | **the single-package model**: one `sheeled`, all five platforms inside it |
 | `0.3.1` | the server's OpenAI-compatible proxy also guards the model's reply (a credential or PII the model returned was not scanned in `0.3.0` and earlier) |
-| `0.4.0` | **current** — detection-only. The residency feature is gone: no `--origin`/`--destination`, no `x-sheeled-*` headers, and no `sheeled check` subcommand |
+| `0.4.0` | detection-only. The residency feature is gone: no `--origin`/`--destination`, no `x-sheeled-*` headers, and no `sheeled check` subcommand |
+| `0.4.1` | **current** — three fail-opens on the `--enforcement redact` path. `redact` did not redact through the OpenAI proxy (prompt and reply both kept their PII); the API reported `GUARDRAIL_INTERVENED` while returning the payload unchanged; and `redact` + `--mode report` is now refused at startup as self-contradictory |
 
 `0.1.0` and `0.2.0` install but fail with `EACCES` on macOS and Linux; use
-`0.3.0` or later. **`0.4.0` is a breaking change**: if you set `--origin`,
-`--destination` or `--enforcement` in a deployment, or sent the
+`0.3.0` or later. **`0.4.0` is a breaking change**: if you set `--origin` or
+`--destination` in a deployment, or sent the
 `x-sheeled-destination`/`x-sheeled-origin` headers, those are gone. A payload is
 now blocked purely on detection, and `--enforcement block` is the default. The
 retired headers are ignored rather than rejected, so an upgrade does not start
 erroring — it just stops having an effect.
+
+`--enforcement` itself is unchanged and still selects `block`/`redact`/`observe`;
+what went away is the policy mapping that once used it to pick a jurisdiction.
+**`0.4.1` is a fix release for `0.4.0` only**: it changes nothing under the
+default `--enforcement block`, but if you ran `0.4.0` with `--enforcement redact`,
+upgrade — that deployment forwarded personal data unredacted and said nothing.
+Running `0.4.1` with `--enforcement redact --mode report` now exits at startup
+rather than serving traffic that is not redacted.
 
 Before `0.3.1`, `sheeled-server`'s OpenAI-compatible proxy only scanned the
 request, so a reply that contained PII or a credential was passed back to the
@@ -205,13 +214,26 @@ so no consumer resolves it. Current versions carry none.
 ### Releasing
 
 ```sh
-# 1. bump the workspace version in Cargo.toml, commit
-# 2. tag and push
-git tag v0.4.0 && git push origin v0.4.0
+# 1. bump the workspace version in Cargo.toml
+# 2. align the npm package to it and commit both
+node packages/npm/set-version.js
+git commit -am "chore(release): 0.4.2"
+# 3. tag and push — the tag is what releases
+git tag v0.4.2 && git push origin main v0.4.2
 ```
 
 The tag triggers the binary release (GitHub Release + GHCR image) **and** the npm
-publish together.
+publish together. The publish job runs `set-version.js` itself before packing, so
+the npm version cannot drift from the workspace version even if step 2 is
+skipped — committing it just keeps the repository consistent with what shipped.
+
+Publishing is **asynchronous**: a green publish job means npm accepted the
+upload, not that the package is installable. The tarball can 404 for several
+minutes while it propagates, so verify by installing:
+
+```sh
+npm install sheeled@<version>     # the only check that proves it landed
+```
 
 ## Local dry run
 
@@ -226,7 +248,9 @@ npm pack --dry-run            # lists exactly what would ship
 `npm pack --dry-run` is the fastest way to catch a `files` mistake: it lists the
 tarball contents and size. The package should contain `bin/` (the entry scripts,
 the shim, and one directory per platform), `shim/` and `README.md` — and nothing
-else. Confirm the POSIX binaries would carry mode `755`.
+else. A `.gitkeep` appears in each platform directory; those are the
+empty-directory placeholders and ship as zero-byte files, which is harmless.
+Confirm the POSIX binaries would carry mode `755`.
 
 ## Testing locally
 
