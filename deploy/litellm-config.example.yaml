@@ -11,9 +11,35 @@ model_list:
       api_key: os.environ/OPENAI_API_KEY
 
 guardrails:
-  - guardrail_name: "sheeled-africa"
+  # One guardrail per hook. LiteLLM rejects a guardrail declaring both modes in
+  # one entry, so guarding requests *and* replies means declaring two entries
+  # and naming both on the request:
+  #
+  #   {"model": "gpt-4o-mini", "guardrails": ["sheeled-pre", "sheeled-post"], ...}
+  #
+  # Set `default_on: true` on either (or both) to guard every request without
+  # the caller opting in. It is left false here so a stage test isolates
+  # cleanly — an opted-in guardrail runs *in addition* to a default-on one,
+  # which would otherwise mask the stage under test.
+
+  # Guards the request on the way out: catches PII or a credential in the
+  # prompt, tool-call arguments, or an attachment before the model sees it.
+  - guardrail_name: "sheeled-pre"
     litellm_params:
       guardrail: generic_guardrail_api
-      mode: [pre_call, post_call]
+      mode: "pre_call"
+      default_on: false
+      api_base: "http://sheeled:8081"
+      # If Sheeled is unreachable, reject. A guardrail that fails open is worse
+      # than no guardrail, because it is trusted.
+      unreachable_fallback: fail_closed
+
+  # Guards the reply on the way back: a credential or an identifier the model
+  # returns is as much a leak as one the caller sent.
+  - guardrail_name: "sheeled-post"
+    litellm_params:
+      guardrail: generic_guardrail_api
+      mode: "post_call"
+      default_on: false
       api_base: "http://sheeled:8081"
       unreachable_fallback: fail_closed

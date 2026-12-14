@@ -21,24 +21,45 @@ In your `config.yaml`:
 
 ```yaml
 guardrails:
-  - guardrail_name: "sheeled-africa"
+  # One entry per hook: LiteLLM rejects a single guardrail declaring both modes.
+  - guardrail_name: "sheeled-pre"
     litellm_params:
       guardrail: generic_guardrail_api
-      mode: [pre_call, post_call]   # also: during_call
+      mode: "pre_call"
       api_base: "http://sheeled:8081"
       # optional: fail_open | fail_closed
       unreachable_fallback: fail_closed
+
+  - guardrail_name: "sheeled-post"
+    litellm_params:
+      guardrail: generic_guardrail_api
+      mode: "post_call"
+      api_base: "http://sheeled:8081"
+      unreachable_fallback: fail_closed
+```
+
+Then name the ones you want on each request:
+
+```json
+{ "model": "gpt-4o-mini",
+  "guardrails": ["sheeled-pre", "sheeled-post"],
+  "messages": [ ... ] }
 ```
 
 LiteLLM appends `/beta/litellm_basic_guardrail_api` to `api_base` itself, which
 is the path Sheeled serves.
 
-`mode` is a list. `pre_call` guards what the caller sends; `post_call` guards
-what the model returns. Sheeled is bidirectional — a model that echoes a
-customer's account number back is the same incident as a caller sending one — so
-both are worth having. `during_call` runs in parallel with the model call: it
-blocks reliably but cannot rewrite content, so it is the wrong choice when you
-want `--enforcement redact`.
+A request that names **no** guardrail is proxied **unguarded** unless an entry
+sets `default_on: true`. That is the single easiest way to build a deployment
+that looks protected and is not, so if you are not opting in per request, set
+`default_on: true` and verify with a payload that should block.
+
+`pre_call` guards what the caller sends; `post_call` guards what the model
+returns. Sheeled is bidirectional — a model that echoes a customer's account
+number back is the same incident as a caller sending one — so both are worth
+having. `during_call` runs in parallel with the model call: it blocks reliably
+but cannot rewrite content, so it is the wrong choice when you want
+`--enforcement redact`.
 
 There are no Sheeled-side headers or flags to configure: the guard decides
 purely from what it finds in the payload, so the same instance serves every

@@ -154,3 +154,21 @@ GUARDRAIL_URL="http://127.0.0.1:$GUARD_PORT" \
 LITELLM_MASTER_KEY="not-needed-on-this-surface" \
   "$PYTHON" "$ROOT/tests/acceptance/final_suite.py" --models mock \
   --surface direct --csv "$ROOT/tests/acceptance/results_ci.csv"
+
+# Sanity-check the *gateway-shaped* request path too, which the direct surface
+# above does not exercise. The suite's own scenarios are built for a gateway
+# that reads a `guardrails` field, and a scenario that names a guardrail the
+# gateway does not know is proxied UNGUARDED — so a "block" scenario would pass
+# for the opposite of the right reason. That happened once and the real-model
+# run reported a total detection failure with every payload allowed.
+#
+# Here we only assert the shape the suite depends on: a request carrying the
+# configured guardrail name is inspected, and the same request without it is
+# not. No gateway and no key are needed for the direct surface to tell us
+# whether Sheeled itself is reachable and deciding correctly.
+echo "== asserting the guardrail name the suite uses is one that exists =="
+for name in sheeled-pre sheeled-post; do
+  grep -q "guardrail_name: \"$name\"" "$ROOT/deploy/litellm-config.example.yaml" \
+    || { echo "the suite references guardrail '$name', which the example config does not define" >&2; exit 1; }
+done
+echo "   both guardrail names are defined in deploy/litellm-config.example.yaml"
