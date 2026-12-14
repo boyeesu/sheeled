@@ -104,7 +104,6 @@ curl -sf -m 2 -o /dev/null "http://127.0.0.1:$UPSTREAM_PORT/v1/chat/completions"
 echo "== starting sheeled-server on :$GUARD_PORT =="
 "$ROOT/target/debug/sheeled-server" \
   --bind "127.0.0.1:$GUARD_PORT" \
-  --origin NG --destination KE \
   --enforcement block --mode mask \
   --upstream "http://127.0.0.1:$UPSTREAM_PORT" &
 GUARD_PID=$!
@@ -133,7 +132,6 @@ done
 # acknowledgement, not some other upstream's reply.
 probe="$(curl -s -m 10 "http://127.0.0.1:$GUARD_PORT/v1/chat/completions" \
   -H "content-type: application/json" \
-  -H "x-sheeled-destination: NG" -H "x-sheeled-origin: NG" \
   -d '{"model":"mock","messages":[{"role":"user","content":"healthcheck"}]}' 2>/dev/null || true)"
 case "$probe" in
   *Acknowledged*) ;;

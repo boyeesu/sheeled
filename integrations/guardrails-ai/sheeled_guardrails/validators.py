@@ -68,13 +68,10 @@ def _call_guardrail(
     base_url: str,
     texts: list[str],
     input_type: str,
-    destination: Optional[str],
     timeout: float,
 ) -> dict[str, Any]:
     """Call the LiteLLM-compatible guardrail endpoint on a Sheeled server."""
     headers = {"content-type": "application/json"}
-    if destination:
-        headers["x-sheeled-destination"] = destination
     payload = {"input_type": input_type, "texts": texts, "request_data": {}}
     url = base_url.rstrip("/") + "/beta/litellm_basic_guardrail_api"
     try:
@@ -99,20 +96,16 @@ class SheeledAfricanPII(_Validator):
     def __init__(
         self,
         base_url: str = "http://localhost:8081",
-        destination: Optional[str] = None,
         timeout: float = 10.0,
         on_fail: Optional[Callable[..., Any]] = None,
     ) -> None:
         super().__init__(on_fail=on_fail)
         self.base_url = base_url
-        self.destination = destination
         self.timeout = timeout
 
     def check(self, value: str) -> ValidationOutcome:
         """Validate without requiring guardrails-ai. Returns a neutral outcome."""
-        body = _call_guardrail(
-            self.base_url, [value], "request", self.destination, self.timeout
-        )
+        body = _call_guardrail(self.base_url, [value], "request", self.timeout)
         findings = body.get("findings", [])
         if body.get("action") == "BLOCKED" or findings:
             entities = ", ".join(f.get("entity", "?") for f in findings)
@@ -125,51 +118,6 @@ class SheeledAfricanPII(_Validator):
                 findings=findings,
             )
         return ValidationOutcome(passed=True, findings=findings)
-
-    def _validate(self, value: str, _metadata: dict[str, Any]):  # pragma: no cover
-        FailResult, PassResult = _results()
-        outcome = self.check(value)
-        if outcome.passed:
-            return PassResult()
-        return FailResult(error_message=outcome.message, fix_value=None)
-
-
-@_register_validator(name="sheeled/transfer", data_type="string")
-class SheeledTransfer(_Validator):
-    """Evaluate a cross-border transfer decision via Sheeled policy.
-
-    The origin jurisdiction is server-side configuration (``sheeled-server
-    --origin``); only the destination is selectable per request.
-    """
-
-    name = "SheeledTransfer"
-
-    def __init__(
-        self,
-        destination: str,
-        base_url: str = "http://localhost:8081",
-        timeout: float = 10.0,
-        on_fail: Optional[Callable[..., Any]] = None,
-    ) -> None:
-        super().__init__(on_fail=on_fail)
-        self.destination = destination
-        self.base_url = base_url
-        self.timeout = timeout
-
-    def check(self, value: str) -> ValidationOutcome:
-        """Validate without requiring guardrails-ai. Returns a neutral outcome."""
-        body = _call_guardrail(
-            self.base_url, [value], "request", self.destination, self.timeout
-        )
-        if body.get("action") == "BLOCKED":
-            return ValidationOutcome(
-                passed=False,
-                message=body.get(
-                    "blocked_reason", "transfer blocked by Sheeled policy"
-                ),
-                findings=body.get("findings", []),
-            )
-        return ValidationOutcome(passed=True, findings=body.get("findings", []))
 
     def _validate(self, value: str, _metadata: dict[str, Any]):  # pragma: no cover
         FailResult, PassResult = _results()

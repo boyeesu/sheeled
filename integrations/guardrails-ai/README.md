@@ -3,12 +3,11 @@
 Thin Python wrappers that expose Sheeled to the Guardrails AI ecosystem, so a
 `Guard().use(...)` pipeline can call Sheeled as a validator.
 
-Two validators are provided:
+One validator is provided:
 
-- `SheeledAfricanPII` — detects African PII in text.
-- `SheeledTransfer` — evaluates a cross-border transfer decision.
+- `SheeledAfricanPII` — detects African PII and credentials in text.
 
-Both call a running `sheeled-server`; they do not reimplement detection, because
+It calls a running `sheeled-server`; it does not reimplement detection, because
 the detection logic lives in one place (the Rust engine) on purpose.
 
 ## Install
@@ -24,32 +23,27 @@ from guardrails import Guard
 from sheeled_guardrails import SheeledAfricanPII
 
 guard = Guard().use(
-    SheeledAfricanPII(
-        base_url="http://localhost:8081",
-        # Optional: evaluate a cross-border transfer instead of a domestic scan.
-        destination=None,
-        on_fail="noop",
-    )
+    SheeledAfricanPII(base_url="http://localhost:8081", on_fail="noop")
 )
 
 result = guard.validate("Customer NIN 13478900989")
 print(result.validation_passed)
 ```
 
-Both validators are proper `Validator` subclasses registered with Guardrails
-(`sheeled/african-pii`, `sheeled/transfer`), so `Guard().use(...)` works as
-above. The full `Guard` path is covered by `tests/test_validators.py`.
+The validator is a proper `Validator` subclass registered with Guardrails
+(`sheeled/african-pii`), so `Guard().use(...)` works as above. The full `Guard`
+path is covered by `tests/test_validators.py`.
 
 ## Using it without guardrails-ai
 
-Guardrails AI is an optional dependency. If you only want the HTTP call, both
-validators expose a framework-independent `check()` that returns a
+Guardrails AI is an optional dependency. If you only want the HTTP call, the
+validator exposes a framework-independent `check()` that returns a
 `ValidationOutcome`:
 
 ```python
 from sheeled_guardrails import SheeledAfricanPII
 
-v = SheeledAfricanPII(base_url="http://localhost:8081", destination="NG")
+v = SheeledAfricanPII(base_url="http://localhost:8081")
 outcome = v.check("Customer NIN 13478900989")
 print(outcome.passed, outcome.findings)
 ```

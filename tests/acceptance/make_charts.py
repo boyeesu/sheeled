@@ -29,8 +29,7 @@ TEXT = "#1f2328"
 MUTED = "#57606a"
 
 GROUP_LABELS = {
-    "region_block": "Cross-border PII",
-    "region_allow": "Domestic PII",
+    "region_block": "African PII",
     "secret_block": "Secrets & credentials",
     "crosscut_block": "Cross-cutting PII",
     "resp_guard": "Response-side guard",

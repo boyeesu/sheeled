@@ -19,7 +19,7 @@ sys.path.insert(
 
 httpx = pytest.importorskip("httpx")
 
-from sheeled_guardrails import SheeledAfricanPII, SheeledTransfer  # noqa: E402
+from sheeled_guardrails import SheeledAfricanPII  # noqa: E402
 
 
 BASE_URL = os.environ.get("SHEELED_URL", "http://localhost:8081")
@@ -39,12 +39,12 @@ pytestmark = pytest.mark.skipif(
 
 
 def test_clean_text_passes():
-    v = SheeledAfricanPII(base_url=BASE_URL, destination="NG")
+    v = SheeledAfricanPII(base_url=BASE_URL)
     assert v.check("Please review the quarterly report.").passed
 
 
 def test_nigerian_pii_fails():
-    v = SheeledAfricanPII(base_url=BASE_URL, destination="NG")
+    v = SheeledAfricanPII(base_url=BASE_URL)
     outcome = v.check("Customer NIN 13478900989 on file.")
     assert not outcome.passed
     assert outcome.findings
@@ -53,19 +53,16 @@ def test_nigerian_pii_fails():
 
 def test_bare_digit_string_is_suppressed():
     # An 11-digit reference with no NIN/BVN keyword must not trip the validator.
-    v = SheeledAfricanPII(base_url=BASE_URL, destination="NG")
+    v = SheeledAfricanPII(base_url=BASE_URL)
     assert v.check("Order reference 13478900989 shipped.").passed
 
 
-def test_cross_border_transfer_blocks():
-    v = SheeledTransfer(destination="KE", base_url=BASE_URL)
-    assert not v.check("Customer NIN 13478900989").passed
-
-
-def test_domestic_transfer_passes():
-    v = SheeledTransfer(destination="NG", base_url=BASE_URL)
-    # Domestic processing is permitted; findings may still be reported.
-    assert v.check("Customer NIN 13478900989").passed
+def test_credential_fails():
+    # Secrets are detected on shape alone, with no context keyword.
+    v = SheeledAfricanPII(base_url=BASE_URL)
+    outcome = v.check("key sk-proj-AbCd1234EfGh5678IjKl9012MnOp")
+    assert not outcome.passed
+    assert any(f.get("entity") == "API_KEY" for f in (outcome.findings or []))
 
 
 def test_unreachable_server_raises():
@@ -102,23 +99,6 @@ needs_guardrails = pytest.mark.skipif(
 def test_guard_accepts_the_validator():
     from guardrails import Guard
 
-    guard = Guard().use(
-        SheeledAfricanPII(base_url=BASE_URL, destination="NG", on_fail="noop")
-    )
+    guard = Guard().use(SheeledAfricanPII(base_url=BASE_URL, on_fail="noop"))
     assert not guard.validate("Customer NIN 13478900989").validation_passed
     assert guard.validate("Please review the quarterly report.").validation_passed
-
-
-@needs_guardrails
-def test_guard_transfer_blocks_cross_border_only():
-    from guardrails import Guard
-
-    cross = Guard().use(
-        SheeledTransfer(destination="KE", base_url=BASE_URL, on_fail="noop")
-    )
-    assert not cross.validate("Customer NIN 13478900989").validation_passed
-
-    domestic = Guard().use(
-        SheeledTransfer(destination="NG", base_url=BASE_URL, on_fail="noop")
-    )
-    assert domestic.validate("Customer NIN 13478900989").validation_passed

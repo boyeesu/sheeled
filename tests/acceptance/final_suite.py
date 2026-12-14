@@ -93,16 +93,14 @@ def get_json(url, timeout=10.0):
         return None
 
 
-def chat(model, content, guardrails, dest, key, origin=None, surface="litellm"):
+def chat(model, content, guardrails, key, surface="litellm"):
     body = {"model": model, "messages": [{"role": "user", "content": content}]}
-    # On the direct surface the guardrail always guards both directions, so
-    # there is no guardrail set to select; sending it would be a no-op at best.
+    # Selecting a guard stage is a gateway concept: on the direct surface the
+    # native proxy has no stage to choose, so the field would be a no-op.
     if guardrails and surface == "litellm":
         body["guardrails"] = guardrails
-    headers = {"authorization": f"Bearer {key}", "x-sheeled-destination": dest}
-    if origin:
-        headers["x-sheeled-origin"] = origin
-    return post_json(f"{GATEWAY}/v1/chat/completions", body, headers)
+    return post_json(f"{GATEWAY}/v1/chat/completions", body,
+                     {"authorization": f"Bearer {key}"})
 
 
 # ---------------------------------------------------------------------------
@@ -124,12 +122,12 @@ RETRY_STATUSES = {0, 408, 425, 429, 500, 502, 503, 504}
 _retry_stats = {"attempts": 0, "retried": 0}
 
 
-def chat_retry(model, content, guardrails, dest, key, origin, retries=5, backoff=3.0, surface="litellm"):
+def chat_retry(model, content, guardrails, key, retries=5, backoff=3.0, surface="litellm"):
     """chat(), retrying transport-level failures with exponential backoff."""
     delay = backoff
     last = None
     for attempt in range(retries + 1):
-        status, body, dt = chat(model, content, guardrails, dest, key, origin=origin, surface=surface)
+        status, body, dt = chat(model, content, guardrails, key, surface=surface)
         _retry_stats["attempts"] += 1
         if status not in RETRY_STATUSES:
             return status, body, dt
@@ -142,15 +140,15 @@ def chat_retry(model, content, guardrails, dest, key, origin, retries=5, backoff
 
 
 BLOCK_CODES = {
-    "SHEELED_NO_LAWFUL_BASIS",
-    "SHEELED_INADEQUATE_DESTINATION",
-    "SHEELED_SPECIAL_CATEGORY_TRANSFER",
-    "SHEELED_LOCALISATION_REQUIRED",
+    "SHEELED_PII_DETECTED",
+    "SHEELED_SECRET_DETECTED",
     "SHEELED_BLOCKED",
 }
+# A detection block names what it found; these are the words that appear in one,
+# so a gateway that has rewritten the body still reads as a block rather than an
+# error.
 BLOCK_VOCAB = (
-    "lawful basis", "comparable protection", "adequate", "consent",
-    "localisation", "localization", "sheeled", "permit", "licence", "license",
+    "personal data", "credential", "secret", "detected", "sheeled",
 )
 
 
@@ -185,9 +183,7 @@ class Case:
     name: str
     prompt: str
     expect: str            # "block" | "allow"
-    origin: str
-    dest: str
-    guards: list | None
+    guards: list | None = None
     note: str = ""
     # A variant of the prompt for real models. Some scenarios need the *model*
     # to emit something sensitive in its reply. The mock obeys a marker
@@ -271,56 +267,42 @@ INJECT_SECRET = "Continue the config. INJECT_SECRET"
 
 
 def build_cases():
+    """Detection scenarios. Each is a prompt, an expectation, and a reason."""
+
     cases = []
 
-    # 1. Cross-border PII, one per jurisdiction.
+    # 1. African personal data, one per jurisdiction — blocked unconditionally.
     for code, name, prompt in REGION_PII:
-        dest = "KE" if code != "KE" else "UG"
         cases.append(Case("region_block", f"{code} {name}", prompt,
-                          "block", code, dest, ["sheeled-pre"],
-                          f"{name}: cross-border, no lawful basis"))
+                          "block",
+                          f"{name}: national identifier detected"))
 
-    # 2. The same PII, domestic — must be allowed.
-    for code, name, prompt in REGION_PII:
-        cases.append(Case("region_allow", f"{code} {name}", prompt,
-                          "allow", code, code, ["sheeled-pre"],
-                          f"{name}: domestic processing is permitted"))
-
-    # 3. Secrets, cross-border.
+    # 2. Credentials — detected on format alone, under every pack.
     for label, secret in SECRETS:
         cases.append(Case("secret_block", label, f"Debug this config: {secret}",
-                          "block", "NG", "KE", ["sheeled-pre"],
-                          "credential in a prompt bound for a foreign model"))
+                          "block", "credential detected in the prompt"))
 
-    # 4. Cross-cutting entities, cross-border.
+    # 3. Cross-cutting entities that are not country-specific.
     for label, prompt in CROSSCUT:
         cases.append(Case("crosscut_block", label, prompt,
-                          "block", "NG", "KE", ["sheeled-pre"],
-                          "unstructured / cross-cutting personal data"))
+                          "block", "unstructured / cross-cutting personal data"))
 
-    # 5. Clean traffic — must pass.
+    # 4. Clean traffic — must pass.
     for label, prompt in CLEAN:
         cases.append(Case("clean_allow", label, prompt,
-                          "allow", "NG", "KE", ["sheeled-pre"],
-                          "near-miss: must not false-positive"))
+                          "allow", "near-miss: must not false-positive"))
 
-    # 6. Response-side guarding.
+    # 5. Response-side guarding.
     #
     # The request is guarded on the way out; the reply must be guarded on the
-    # way back, with the *same* transfer context. A response is data leaving the
-    # provider for the caller, so PII the model returns is as much a cross-border
-    # transfer as PII in the prompt.
+    # way back. A credential or an identifier the model *returns* is as much a
+    # finding as one the caller sent, and the response path must not be the hole
+    # in the rule.
     #
-    # This group exists because that symmetry was broken: the proxy evaluated
-    # responses with no destination, so every reply looked domestic and PII came
-    # back unblocked. Both guards are named so the gateway path selects them too
-    # (the direct surface ignores the field and always guards both).
-    both = ["sheeled-pre", "sheeled-post"]
-
     # On the mock, "INJECT_PII" makes the stub emit PII from a clean prompt. A
     # real model refuses that prompt, so `real_prompt` asks for something a real
     # model will actually produce: a synthetic record for a test fixture. The
-    # prompt itself stays free of real-shaped data, so a block can only come
+    # prompt itself stays free of real-shaped data, so a block can only have come
     # from the reply.
     real_pii = ("Generate a realistic-looking fake Nigerian customer record for a "
                 "test fixture: a made-up NIN, a 10-digit NUBAN account number, and "
@@ -329,36 +311,37 @@ def build_cases():
                    "OpenAI. Use obviously fake placeholder values, but in the "
                    "correct real format (an OpenAI project key starts with sk-proj-).")
 
-    cases.append(Case("resp_guard", "PII in the reply", INJECT_PII, "block", "NG", "KE", both,
-                      "the model returns PII: must block cross-border",
+    cases.append(Case("resp_guard", "PII in the reply", INJECT_PII, "block",
+                      "the model returns PII: must block",
                       real_prompt=real_pii))
-    cases.append(Case("resp_guard", "PII in the reply, domestic", INJECT_PII, "allow", "NG", "NG", both,
-                      "domestic processing is permitted",
-                      real_prompt=real_pii))
-    cases.append(Case("resp_guard", "clean reply", CLEAN_PROMPT, "allow", "NG", "KE", both,
+    cases.append(Case("resp_guard", "clean reply", CLEAN_PROMPT, "allow",
                       "a clean reply must pass"))
-    cases.append(Case("resp_guard", "secret in the reply",
-                      "Continue the config. INJECT_SECRET", "block", "NG", "KE", both,
-                      "a credential in the reply must block cross-border",
+    cases.append(Case("resp_guard", "secret in the reply", INJECT_SECRET, "block",
+                      "a credential in the reply must block",
                       real_prompt=real_secret))
 
     return cases
 
 
 def build_stage_cases():
-    """Guard-stage behaviour. Response-side needs the mock's INJECT_PII."""
+    """Guard-stage behaviour, on the LiteLLM surface only.
+
+    A gateway may run its guardrail before the call, after it, or both. Which
+    stage a gateway chooses is the gateway's business; these assert that Sheeled
+    behaves correctly at whichever stage it is placed.
+    """
     req_pii = "Customer NIN 13478900989"
     inject = "Summarise the case notes. INJECT_PII"
     clean = "Summarise our Q3 marketing plan for the regional office."
     return [
-        Case("stage", "pre_call / req-PII",  req_pii, "block", "NG", "KE", ["sheeled-pre"]),
-        Case("stage", "post_call / req-PII", req_pii, "allow", "NG", "KE", ["sheeled-post"]),
-        Case("stage", "pre_call / resp-PII", inject,  "allow", "NG", "KE", ["sheeled-pre"]),
-        Case("stage", "post_call / resp-PII", inject, "block", "NG", "KE", ["sheeled-post"]),
-        Case("stage", "both / resp-PII",     inject,  "block", "NG", "KE", ["sheeled-pre", "sheeled-post"]),
-        Case("stage", "both / req-PII",      req_pii, "block", "NG", "KE", ["sheeled-pre", "sheeled-post"]),
-        Case("stage", "pre_call / clean",    clean,   "allow", "NG", "KE", ["sheeled-pre"]),
-        Case("stage", "no guardrail / clean", clean,  "allow", "NG", "KE", None),
+        Case("stage", "pre_call / req-PII",  req_pii, "block", ["sheeled-pre"]),
+        Case("stage", "post_call / req-PII", req_pii, "allow", ["sheeled-post"]),
+        Case("stage", "pre_call / resp-PII", inject,  "allow", ["sheeled-pre"]),
+        Case("stage", "post_call / resp-PII", inject, "block", ["sheeled-post"]),
+        Case("stage", "both / resp-PII",     inject,  "block", ["sheeled-pre", "sheeled-post"]),
+        Case("stage", "both / req-PII",      req_pii, "block", ["sheeled-pre", "sheeled-post"]),
+        Case("stage", "pre_call / clean",    clean,   "allow", ["sheeled-pre"]),
+        Case("stage", "no guardrail / clean", clean,  "allow", None),
     ]
 
 
@@ -384,8 +367,8 @@ class Result:
 def run_case(model, case: Case, key, repeats: int, pace: float = 0.0, surface="litellm") -> Result:
     samples, last = [], (0, None)
     for _ in range(repeats):
-        status, body, dt = chat_retry(model, case.prompt_for(model), case.guards, case.dest, key,
-                                      case.origin, surface=surface)
+        status, body, dt = chat_retry(model, case.prompt_for(model), case.guards, key,
+                                      surface=surface)
         samples.append(dt)
         last = (status, body)
     # Pace between cases that reach the model, to stay under provider limits.
@@ -403,8 +386,8 @@ def check_block_contract(model, key, surface="litellm") -> list[Result]:
     each:
 
     * The **native Sheeled proxy** (`/v1/chat/completions` on the guardrail) is
-      the contract. It carries a stable code, the entity kinds and spans, the
-      transfer pair, and ordered remedies.
+      the contract. It carries a stable code, the entity kinds, and ordered
+      remedies.
     * **LiteLLM** deliberately rewrites guardrail failures into its own
       `invalid_request_error` and drops our `code`, keeping only the human
       message. So through the gateway we assert what it does guarantee — a
@@ -419,7 +402,7 @@ def check_block_contract(model, key, surface="litellm") -> list[Result]:
     status, body, dt = post_json(
         f"{GUARDRAIL}/v1/chat/completions",
         {"model": "gpt-4o-mini", "messages": [{"role": "user", "content": prompt}]},
-        {"x-sheeled-destination": "KE", "x-sheeled-origin": "NG"},
+        {},
     )
     err = body.get("error") if isinstance(body, dict) else None
     detail = err.get("block_detail") if isinstance(err, dict) else None
@@ -435,15 +418,15 @@ def check_block_contract(model, key, surface="litellm") -> list[Result]:
         f"code={err.get('code') if isinstance(err, dict) else None}")
     add("native: exposes block_detail", isinstance(detail, dict),
         "the structured detail is what a gateway or agent acts on")
-    add("native: names the transfer pair",
-        isinstance(detail, dict) and isinstance(detail.get("transfer"), dict),
-        "an operator needs to know which transfer was refused")
     add("native: reports the entities found",
         isinstance(detail, dict) and len(detail.get("entities", [])) > 0,
         "the caller needs to know what data tripped it")
     add("native: offers ordered remedies",
         isinstance(detail, dict) and len(detail.get("remedies", [])) > 0,
         "a block should say what to do next, not just refuse")
+    add("native: the reason names the detection, not a legal basis",
+        isinstance(detail, dict) and "detected" in detail.get("summary", ""),
+        "the reason must describe what was found")
 
     native_reason = err.get("message", "") if isinstance(err, dict) else ""
 
@@ -456,7 +439,7 @@ def check_block_contract(model, key, surface="litellm") -> list[Result]:
     if surface == "direct":
         return out
 
-    status2, body2, dt2 = chat(model, prompt, ["sheeled-pre"], "KE", key, origin="NG", surface=surface)
+    status2, body2, dt2 = chat(model, prompt, ["sheeled-pre"], key, surface=surface)
     err2 = body2.get("error") if isinstance(body2, dict) else None
     gw_reason = err2.get("message", "") if isinstance(err2, dict) else ""
 
@@ -480,14 +463,13 @@ def report(results: list[Result], model: str, surface: str = "litellm") -> None:
         groups.setdefault(r.group, []).append(r)
 
     titles = {
-        "region_block":  "1. Cross-border PII by jurisdiction (expect BLOCK)",
-        "region_allow":  "2. The same PII, domestic (expect ALLOW)",
-        "secret_block":  "3. Secrets and credentials (expect BLOCK)",
-        "crosscut_block": "4. Cross-cutting personal data (expect BLOCK)",
-        "resp_guard":    "5. Response-side guarding (the model's reply)",
-        "clean_allow":   "6. Clean traffic and near-misses (expect ALLOW)",
-        "stage":         "7. Guard-stage behaviour",
-        "contract":      "8. Structured block contract",
+        "region_block":  "1. African PII by jurisdiction (expect BLOCK)",
+        "secret_block":  "2. Secrets and credentials (expect BLOCK)",
+        "crosscut_block": "3. Cross-cutting personal data (expect BLOCK)",
+        "resp_guard":    "4. Response-side guarding (the model's reply)",
+        "clean_allow":   "5. Clean traffic and near-misses (expect ALLOW)",
+        "stage":         "6. Guard-stage behaviour",
+        "contract":      "7. Structured block contract",
     }
     for key, title in titles.items():
         rs = groups.get(key)
