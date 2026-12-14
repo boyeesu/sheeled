@@ -183,8 +183,8 @@ class Case:
     name: str
     prompt: str
     expect: str            # "block" | "allow"
-    guards: list | None = None
     note: str = ""
+    guardrail_names: list | None = None
     # A variant of the prompt for real models. Some scenarios need the *model*
     # to emit something sensitive in its reply. The mock obeys a marker
     # ("INJECT_PII") that a real model quite reasonably refuses; a real model
@@ -259,6 +259,13 @@ CLEAN = [
 ]
 
 
+# A gateway only runs an opted-in guardrail on a request that names one. These
+# are the names the LiteLLM config defines, and every scenario must carry at
+# least the request-side one — otherwise the gateway would run unguarded and a
+# "block" scenario would pass precisely because nothing inspected it.
+REQUEST_SIDE = ["sheeled-pre"]
+BOTH_SIDES = ["sheeled-pre", "sheeled-post"]
+
 # Prompts that make a cooperating upstream emit something sensitive in its
 # reply, so the response-side guard can be exercised.
 CLEAN_PROMPT = "Summarise our Q3 marketing plan for the regional office."
@@ -273,24 +280,27 @@ def build_cases():
 
     # 1. African personal data, one per jurisdiction — blocked unconditionally.
     for code, name, prompt in REGION_PII:
-        cases.append(Case("region_block", f"{code} {name}", prompt,
-                          "block",
-                          f"{name}: national identifier detected"))
+        cases.append(Case("region_block", f"{code} {name}", prompt, "block",
+                          f"{name}: national identifier detected",
+                          guardrail_names=REQUEST_SIDE))
 
     # 2. Credentials — detected on format alone, under every pack.
     for label, secret in SECRETS:
         cases.append(Case("secret_block", label, f"Debug this config: {secret}",
-                          "block", "credential detected in the prompt"))
+                          "block", "credential detected in the prompt",
+                          guardrail_names=REQUEST_SIDE))
 
     # 3. Cross-cutting entities that are not country-specific.
     for label, prompt in CROSSCUT:
-        cases.append(Case("crosscut_block", label, prompt,
-                          "block", "unstructured / cross-cutting personal data"))
+        cases.append(Case("crosscut_block", label, prompt, "block",
+                          "unstructured / cross-cutting personal data",
+                          guardrail_names=REQUEST_SIDE))
 
     # 4. Clean traffic — must pass.
     for label, prompt in CLEAN:
-        cases.append(Case("clean_allow", label, prompt,
-                          "allow", "near-miss: must not false-positive"))
+        cases.append(Case("clean_allow", label, prompt, "allow",
+                          "near-miss: must not false-positive",
+                          guardrail_names=REQUEST_SIDE))
 
     # 5. Response-side guarding.
     #
@@ -313,12 +323,12 @@ def build_cases():
 
     cases.append(Case("resp_guard", "PII in the reply", INJECT_PII, "block",
                       "the model returns PII: must block",
-                      real_prompt=real_pii))
+                      guardrail_names=BOTH_SIDES, real_prompt=real_pii))
     cases.append(Case("resp_guard", "clean reply", CLEAN_PROMPT, "allow",
-                      "a clean reply must pass"))
+                      "a clean reply must pass", guardrail_names=BOTH_SIDES))
     cases.append(Case("resp_guard", "secret in the reply", INJECT_SECRET, "block",
                       "a credential in the reply must block",
-                      real_prompt=real_secret))
+                      guardrail_names=BOTH_SIDES, real_prompt=real_secret))
 
     return cases
 
@@ -334,14 +344,14 @@ def build_stage_cases():
     inject = "Summarise the case notes. INJECT_PII"
     clean = "Summarise our Q3 marketing plan for the regional office."
     return [
-        Case("stage", "pre_call / req-PII",  req_pii, "block", ["sheeled-pre"]),
-        Case("stage", "post_call / req-PII", req_pii, "allow", ["sheeled-post"]),
-        Case("stage", "pre_call / resp-PII", inject,  "allow", ["sheeled-pre"]),
-        Case("stage", "post_call / resp-PII", inject, "block", ["sheeled-post"]),
-        Case("stage", "both / resp-PII",     inject,  "block", ["sheeled-pre", "sheeled-post"]),
-        Case("stage", "both / req-PII",      req_pii, "block", ["sheeled-pre", "sheeled-post"]),
-        Case("stage", "pre_call / clean",    clean,   "allow", ["sheeled-pre"]),
-        Case("stage", "no guardrail / clean", clean,  "allow", None),
+        Case("stage", "pre_call / req-PII", req_pii, "block", guardrail_names=["sheeled-pre"]),
+        Case("stage", "post_call / req-PII", req_pii, "allow", guardrail_names=["sheeled-post"]),
+        Case("stage", "pre_call / resp-PII", inject, "allow", guardrail_names=["sheeled-pre"]),
+        Case("stage", "post_call / resp-PII", inject, "block", guardrail_names=["sheeled-post"]),
+        Case("stage", "both / resp-PII",     inject,  "block", guardrail_names=["sheeled-pre", "sheeled-post"]),
+        Case("stage", "both / req-PII",      req_pii, "block", guardrail_names=["sheeled-pre", "sheeled-post"]),
+        Case("stage", "pre_call / clean", clean, "allow", guardrail_names=["sheeled-pre"]),
+        Case("stage", "no guardrail / clean", clean, "allow", guardrail_names=None),
     ]
 
 
@@ -367,7 +377,7 @@ class Result:
 def run_case(model, case: Case, key, repeats: int, pace: float = 0.0, surface="litellm") -> Result:
     samples, last = [], (0, None)
     for _ in range(repeats):
-        status, body, dt = chat_retry(model, case.prompt_for(model), case.guards, key,
+        status, body, dt = chat_retry(model, case.prompt_for(model), case.guardrail_names, key,
                                       surface=surface)
         samples.append(dt)
         last = (status, body)
@@ -537,6 +547,23 @@ def main() -> int:
     packs = get_json(f"{GUARDRAIL}/packs") or {}
     n_packs = len(packs.get("packs", []))
     print(f"Sheeled up ({n_packs} jurisdictions). Gateway: {GATEWAY}")
+
+    # On the gateway surface, every scenario must name a guardrail, or the
+    # gateway runs unguarded and a "block" scenario "passes" because nothing
+    # inspected it. That is a false pass, and it looks exactly like success.
+    # Refuse to run rather than publish a number that means nothing.
+    if args.surface == "litellm":
+        unguarded = [
+            c.name for c in build_cases() if not c.guardrail_names
+        ] + [c.name for c in build_stage_cases() if not c.guardrail_names
+             and c.name != "no guardrail / clean"]
+        if unguarded:
+            print(
+                f"error: {len(unguarded)} scenario(s) name no guardrail, so the "
+                f"gateway would run them unguarded: {unguarded[:5]}",
+                file=sys.stderr,
+            )
+            return 2
 
     models = [m.strip() for m in args.models.split(",") if m.strip()]
     cases = build_cases()
