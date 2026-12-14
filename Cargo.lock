@@ -2007,14 +2007,14 @@ dependencies = [
 
 [[package]]
 name = "sheeled-anchor"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "sheeled-core",
 ]
 
 [[package]]
 name = "sheeled-api"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2026,7 +2026,7 @@ dependencies = [
 
 [[package]]
 name = "sheeled-audit"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "ed25519-dalek",
  "rand 0.8.8",
@@ -2038,11 +2038,11 @@ dependencies = [
 
 [[package]]
 name = "sheeled-checksum"
-version = "0.3.1"
+version = "0.4.0"
 
 [[package]]
 name = "sheeled-cli"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "clap",
  "serde_json",
@@ -2055,7 +2055,7 @@ dependencies = [
 
 [[package]]
 name = "sheeled-core"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2064,7 +2064,7 @@ dependencies = [
 
 [[package]]
 name = "sheeled-dataset"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2077,7 +2077,7 @@ dependencies = [
 
 [[package]]
 name = "sheeled-detect"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "regex",
  "sheeled-checksum",
@@ -2086,7 +2086,7 @@ dependencies = [
 
 [[package]]
 name = "sheeled-engine"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "sheeled-anchor",
  "sheeled-core",
@@ -2097,7 +2097,7 @@ dependencies = [
 
 [[package]]
 name = "sheeled-extproc"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "futures",
  "prost",
@@ -2115,7 +2115,7 @@ dependencies = [
 
 [[package]]
 name = "sheeled-ner"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "ort",
  "serde",
@@ -2128,7 +2128,7 @@ dependencies = [
 
 [[package]]
 name = "sheeled-packs"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "regex",
  "sheeled-checksum",
@@ -2138,7 +2138,7 @@ dependencies = [
 
 [[package]]
 name = "sheeled-redact"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "sheeled-core",
  "thiserror 1.0.69",
@@ -2146,7 +2146,7 @@ dependencies = [
 
 [[package]]
 name = "sheeled-server"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "axum",
  "clap",

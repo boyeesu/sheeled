@@ -88,7 +88,7 @@ The npm package version is kept in lockstep with the Cargo workspace version:
 
 ```sh
 node packages/npm/set-version.js          # reads [workspace.package] version
-node packages/npm/set-version.js 0.3.1    # or set explicitly
+node packages/npm/set-version.js 0.4.0    # or set explicitly
 ```
 
 There is only one package, so there are no inter-package pins to keep aligned —
@@ -114,7 +114,7 @@ publish, and there is no half-published family to reason about.
 
 ### Publish status
 
-`latest` is **0.3.1**, the single `sheeled` package.
+`latest` is **0.4.0**, the single `sheeled` package.
 
 | Version | What it is |
 |---|---|
@@ -122,14 +122,22 @@ publish, and there is no half-published family to reason about.
 | `0.2.0` | all five platforms, as a family of six packages; binaries still non-executable |
 | `0.2.1` | the `chmod +x` fix, so the binaries actually run |
 | `0.3.0` | **the single-package model**: one `sheeled`, all five platforms inside it |
-| `0.3.1` | **current** — the server's OpenAI-compatible proxy also guards the model's reply (a credential or PII the model returned was not scanned in `0.3.0` and earlier) |
+| `0.3.1` | the server's OpenAI-compatible proxy also guards the model's reply (a credential or PII the model returned was not scanned in `0.3.0` and earlier) |
+| `0.4.0` | **current** — detection-only. The residency feature is gone: no `--origin`/`--destination`, no `x-sheeled-*` headers, and no `sheeled check` subcommand |
 
 `0.1.0` and `0.2.0` install but fail with `EACCES` on macOS and Linux; use
-`0.3.0` or later. Before `0.3.1`, `sheeled-server`'s OpenAI-compatible proxy only
-scanned the request, so a reply that contained PII or a credential was passed
-back to the caller unchecked. The CLI (`sheeled scan`, `redact`) was never
-affected — only the proxy. The registry has no way to republish a version, so
-each fix goes out as a new one.
+`0.3.0` or later. **`0.4.0` is a breaking change**: if you set `--origin`,
+`--destination` or `--enforcement` in a deployment, or sent the
+`x-sheeled-destination`/`x-sheeled-origin` headers, those are gone. A payload is
+now blocked purely on detection, and `--enforcement block` is the default. The
+retired headers are ignored rather than rejected, so an upgrade does not start
+erroring — it just stops having an effect.
+
+Before `0.3.1`, `sheeled-server`'s OpenAI-compatible proxy only scanned the
+request, so a reply that contained PII or a credential was passed back to the
+caller unchecked. The CLI (`sheeled scan`, `redact`) was never affected — only
+the proxy. The registry has no way to republish a version, so each fix goes out
+as a new one.
 
 The difference is directly observable, against a stub upstream that returns PII
 in its reply:
@@ -199,7 +207,7 @@ so no consumer resolves it. Current versions carry none.
 ```sh
 # 1. bump the workspace version in Cargo.toml, commit
 # 2. tag and push
-git tag v0.3.1 && git push origin v0.3.1
+git tag v0.4.0 && git push origin v0.4.0
 ```
 
 The tag triggers the binary release (GitHub Release + GHCR image) **and** the npm
@@ -237,7 +245,7 @@ chmod +x "$d"/sheeled "$d"/sheeled-server
 cd packages/npm && npm pack
 cd /tmp && rm -rf sim && mkdir sim && cd sim
 npm init -y >/dev/null
-npm install "/path/to/packages/npm/sheeled-0.3.1.tgz"
+npm install "/path/to/packages/npm/sheeled-0.4.0.tgz"
 npx --no-install sheeled scan "NIN 13478900989"
 ```
 
