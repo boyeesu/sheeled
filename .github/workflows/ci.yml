@@ -70,7 +70,7 @@ jobs:
 
       - name: Start Sheeled
         run: |
-          ./target/debug/sheeled-server --bind 127.0.0.1:8081 --origin NG &
+          ./target/debug/sheeled-server --bind 127.0.0.1:8081 &
           for i in $(seq 1 30); do
             curl -sf http://127.0.0.1:8081/healthz && break
             sleep 1
@@ -97,7 +97,7 @@ jobs:
           python-version: "3.12"
 
       # The acceptance suite is the behavioural gate: 63 scenarios covering
-      # per-jurisdiction detection, domestic-vs-cross-border policy, secret
+      # per-jurisdiction detection, secret
       # formats, cross-cutting PII, response-side guarding, and the near-misses
       # that must NOT fire.
       #
@@ -129,7 +129,7 @@ jobs:
           helm template t deploy/helm/sheeled >/dev/null
           helm template t deploy/helm/sheeled \
             --set extProc.enabled=true --set extProc.guardResponses=true \
-            --set origin=KE --set service.type=LoadBalancer >/dev/null
+            --set service.type=LoadBalancer >/dev/null
 
   docker:
     runs-on: ubuntu-latest

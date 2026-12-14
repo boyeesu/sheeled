@@ -27,20 +27,6 @@ body:
         - Phone: +221 7X XXX XXXX
     validations:
       required: true
-  - type: textarea
-    id: transfer
-    attributes:
-      label: Cross-border transfer regime
-      description: What the law says about transferring personal data out of the country, with a citation.
-    validations:
-      required: true
-  - type: input
-    id: breach
-    attributes:
-      label: Breach-notification duty
-      description: The statutory standard and the clock, or "no general duty".
-    validations:
-      required: false
   - type: checkboxes
     id: offer
     attributes:

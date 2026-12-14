@@ -15,7 +15,7 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. cargo run -p sheeled-server -- --origin NG
+        1. cargo run -p sheeled-server
         2. curl ...
         3. ...
     validations:

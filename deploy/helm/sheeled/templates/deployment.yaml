@@ -31,12 +31,6 @@ spec:
           args:
             - "--bind"
             - "0.0.0.0:{{ .Values.http.port }}"
-            - "--origin"
-            - "{{ .Values.origin }}"
-            {{- if .Values.destination }}
-            - "--destination"
-            - "{{ .Values.destination }}"
-            {{- end }}
             - "--enforcement"
             - "{{ .Values.enforcement }}"
             - "--mode"

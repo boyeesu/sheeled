@@ -5,13 +5,6 @@ image:
   tag: "0.1.0"
   pullPolicy: IfNotPresent
 
-# Origin jurisdiction for policy evaluation (ISO 3166-1 alpha-2).
-origin: NG
-
-# Default destination jurisdiction. Leave empty to require a per-request
-# `x-sheeled-destination` header.
-destination: ""
-
 # Enforcement: block, redact, or observe.
 enforcement: block
 

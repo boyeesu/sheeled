@@ -11,8 +11,6 @@ services:
     command:
       - "--bind"
       - "0.0.0.0:8081"
-      - "--origin"
-      - "NG"
     ports:
       - "8081:8081"
 
