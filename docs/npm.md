@@ -114,7 +114,7 @@ publish, and there is no half-published family to reason about.
 
 ### Publish status
 
-`latest` is **0.4.1**, the single `sheeled` package.
+`latest` is **0.4.2**, the single `sheeled` package.
 
 | Version | What it is |
 |---|---|
@@ -124,7 +124,8 @@ publish, and there is no half-published family to reason about.
 | `0.3.0` | **the single-package model**: one `sheeled`, all five platforms inside it |
 | `0.3.1` | the server's OpenAI-compatible proxy also guards the model's reply (a credential or PII the model returned was not scanned in `0.3.0` and earlier) |
 | `0.4.0` | detection-only. The residency feature is gone: no `--origin`/`--destination`, no `x-sheeled-*` headers, and no `sheeled check` subcommand |
-| `0.4.1` | **current** — three fail-opens on the `--enforcement redact` path. `redact` did not redact through the OpenAI proxy (prompt and reply both kept their PII); the API reported `GUARDRAIL_INTERVENED` while returning the payload unchanged; and `redact` + `--mode report` is now refused at startup as self-contradictory |
+| `0.4.1` | three fail-opens on the `--enforcement redact` path. `redact` did not redact through the OpenAI proxy (prompt and reply both kept their PII); the API reported `GUARDRAIL_INTERVENED` while returning the payload unchanged; and `redact` + `--mode report` is now refused at startup as self-contradictory |
+| `0.4.2` | **current** — the same refusal moved onto `SheeledGuardrail` so library embedders get it too, and `GET /packs` now reports each pack's `entities` as documented (it previously returned only `code`). Detection is unchanged |
 
 `0.1.0` and `0.2.0` install but fail with `EACCES` on macOS and Linux; use
 `0.3.0` or later. **`0.4.0` is a breaking change**: if you set `--origin` or
